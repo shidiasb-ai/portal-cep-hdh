@@ -82,6 +82,54 @@ body{background:#f4f7fa;color:#23384a;letter-spacing:.005em}
 @media(max-width:700px){.admin-layout{display:block}.sidebar{display:block;position:fixed;z-index:31;left:0;top:0;bottom:0;width:270px;height:100dvh;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 35px #071b2c30}.sidebar.open{transform:translateX(0)}.sidebar-backdrop.show{display:block;position:fixed;inset:0;background:#081b2bcc;z-index:30}.admin-menu-toggle{display:inline-flex}.admin-main{padding:17px 14px}.admin-header{align-items:flex-start}.admin-heading{align-items:flex-start}.admin-account{margin-left:auto}.admin-header h1{font-size:21px}}
 @media(max-width:580px){.login-box{padding:27px 22px}.admin-account .tag{display:none}.admin-header{gap:10px}}
 
+
+/* Identidade visual refinada — referência cromática Radar Saúde Funcional */
+:root{
+  --navy:#102B46;
+  --navy2:#1B4F7A;
+  --teal:#245F9B;
+  --teal2:#3D83B8;
+  --ink:#18324B;
+  --muted:#637B95;
+  --line:#D9E5F1;
+  --bg:#F3F7FC;
+  --white:#FFFFFF;
+  --shadow:0 10px 28px rgba(16,43,70,.065);
+}
+body{background:var(--bg);color:var(--ink)}
+.topbar{background:linear-gradient(115deg,#102B46 0%,#174A78 68%,#286D9D 100%);box-shadow:0 5px 22px rgba(16,43,70,.14)}
+.brand-mark{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.34)}
+.btn-primary{background:linear-gradient(135deg,#1E5AA8,#347DB4);box-shadow:0 6px 15px rgba(30,90,168,.20)}
+.public-nav button.active,.public-nav button:hover{color:#1E5AA8;border-bottom-color:#3D83B8}
+.hero{background:radial-gradient(circle at 84% 12%,rgba(220,235,250,.18),transparent 28%),linear-gradient(120deg,#102B46 0%,#1B4F7A 66%,#2B75A8 120%)}
+.eyebrow{color:#B8D8F2}
+.hero p{color:#E2EDF7}
+.card-icon{background:#E5F0FB;color:#1E5AA8}
+.card-link{color:#245F9B}
+.notice{background:#EAF2FA;border-color:#D5E4F3;border-left-color:#3975AA}
+.field input:focus,.field select:focus,.field textarea:focus,.toolbar input:focus{border-color:#5A91C2;box-shadow:0 0 0 3px rgba(30,90,168,.12)}
+.login-box input:focus{border-color:#5A91C2;box-shadow:0 0 0 3px rgba(30,90,168,.12)}
+.login-kicker,.message{color:#286D9D}
+.sidebar{background:linear-gradient(180deg,#102B46 0%,#153D60 100%)}
+.sidebar button.active,.sidebar button:hover{background:rgba(220,235,250,.13);border-color:rgba(220,235,250,.12)}
+.sidebar-title{color:#A9C5DE}
+.bar{background:linear-gradient(180deg,#5B9ACB,#1E5AA8)}
+.timeline{border-left-color:#D4E3F1}
+.timeline-item:before{background:#397DB4;box-shadow:0 0 0 4px #E5F0FB}
+.status.review{background:#E7F0FB;color:#285D91}
+.tag{background:#EAF1F8;color:#526E89}
+.table-wrap{border-color:#DCE6F0}
+th{background:#F0F5FA;color:#536C85}
+td{border-bottom-color:#EDF2F7;color:#40566B}
+.document-checklist{background:#F5F9FD;border-color:#DCE7F2}
+.document-upload-row{border-color:#E0E9F2}
+.login-overlay{background:rgba(8,27,46,.76)}
+.footer{background:#102B46}
+@media(prefers-reduced-motion:no-preference){
+ .card,.btn,.sidebar button,.public-nav button{transition:all .18s ease}
+ .card:hover{transform:translateY(-2px);box-shadow:0 15px 32px rgba(16,43,70,.09)}
+}
+
 </style>
 </head>
 <body>
