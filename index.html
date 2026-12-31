@@ -130,6 +130,34 @@ td{border-bottom-color:#EDF2F7;color:#40566B}
  .card:hover{transform:translateY(-2px);box-shadow:0 15px 32px rgba(16,43,70,.09)}
 }
 
+
+/* Correção estrutural: rodapé no fim do fluxo e navegação administrativa estável */
+html{min-height:100%;scroll-behavior:smooth}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.page.active,#admin.active{display:block;flex:1 0 auto;min-width:0}
+.footer{position:static;flex:0 0 auto;width:100%;margin-top:auto;padding:25px clamp(18px,6vw,78px);line-height:1.8}
+#admin.active{min-height:0}
+#admin.active .admin-layout{min-height:calc(100svh - 65px);align-items:stretch}
+#admin.active .admin-main{min-width:0}
+#admin.active .admin-content{width:100%;min-width:0}
+#admin.active .sidebar{align-self:stretch}
+@media(min-width:701px){
+ #admin.active .sidebar{position:sticky;top:0;height:100svh;max-height:100svh;overflow-y:auto;overscroll-behavior:contain}
+}
+@media(min-width:701px) and (max-width:900px){
+ #admin.active .admin-layout{grid-template-columns:220px minmax(0,1fr)}
+ #admin.active .sidebar{display:block;padding:14px 10px}
+ #admin.active .sidebar-title{display:block}
+ #admin.active .sidebar button{display:flex;width:100%;white-space:normal}
+}
+@media(max-width:700px){
+ body{min-height:100svh}
+ #admin.active .admin-layout{display:block;min-height:0}
+ #admin.active .sidebar{position:fixed;top:0;bottom:0;left:0;height:100svh;max-height:100svh;width:270px;overflow-y:auto}
+ #admin.active .admin-main{min-height:0}
+ .footer{padding:22px 18px;margin-top:auto}
+}
+
 </style>
 </head>
 <body>
