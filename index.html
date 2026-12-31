@@ -131,12 +131,14 @@ td{border-bottom-color:#EDF2F7;color:#40566B}
 }
 
 
-/* Correção estrutural: rodapé no fim do fluxo e navegação administrativa estável */
+/* Layout em grade: áreas fixas e conteúdo expansível; rodapé sempre na última faixa */
 html{min-height:100%;scroll-behavior:smooth}
-body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
-.page.active,#admin.active{display:block;flex:1 0 auto;min-width:0}
-.footer{position:static;flex:0 0 auto;width:100%;margin-top:auto;padding:25px clamp(18px,6vw,78px);line-height:1.8}
-#admin.active{min-height:0}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;align-content:stretch}
+body>.topbar{grid-row:1;min-width:0}
+body>.public-nav{grid-row:2;min-width:0}
+body>section.page.active{grid-row:3;min-width:0;display:block;min-height:0}
+body>#admin.active{grid-row:3;display:block!important;min-width:0;min-height:0}
+body>.footer{grid-row:4;align-self:end;position:static;width:100%;margin:0;padding:25px clamp(18px,6vw,78px);line-height:1.8}
 #admin.active .admin-layout{min-height:calc(100svh - 65px);align-items:stretch}
 #admin.active .admin-main{min-width:0}
 #admin.active .admin-content{width:100%;min-width:0}
@@ -151,11 +153,11 @@ body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
  #admin.active .sidebar button{display:flex;width:100%;white-space:normal}
 }
 @media(max-width:700px){
- body{min-height:100svh}
+ body{min-height:100svh;grid-template-rows:auto auto minmax(0,1fr) auto}
  #admin.active .admin-layout{display:block;min-height:0}
  #admin.active .sidebar{position:fixed;top:0;bottom:0;left:0;height:100svh;max-height:100svh;width:270px;overflow-y:auto}
  #admin.active .admin-main{min-height:0}
- .footer{padding:22px 18px;margin-top:auto}
+ body>.footer{padding:22px 18px}
 }
 
 </style>
