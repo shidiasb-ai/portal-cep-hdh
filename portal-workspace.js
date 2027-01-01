@@ -16,7 +16,7 @@
    [['workspaceProjects','▤ Pesquisas · ficha única'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceProduction','▧ Produção científica'],['workspaceMeetings','▣ Reuniões e deliberações'],['workspaceResources','✧ Oportunidades'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    side.appendChild(group);
   }
-  const admin=$('#admin');if(admin&&!$('#workspacePages'))admin.insertAdjacentHTML('beforeend','<div id="workspacePages" class="admin-content" style="display:none"><div id="workspaceBody"></div></div>');
+  const adminMain=$('.admin-main');if(adminMain&&!$('#workspacePages'))adminMain.insertAdjacentHTML('beforeend','<div id="workspacePages" class="admin-content" style="display:none"><div id="workspaceBody"></div></div>');
  }
  function setPage(id,title){
   document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));
