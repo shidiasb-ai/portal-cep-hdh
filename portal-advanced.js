@@ -435,12 +435,14 @@
   const cards=(arr,render,none)=>arr?.length?arr.map(render).join(''):empty(none);
   try{
    if(id==='producao'){
-    const [p,l]=await Promise.all([
+    const [p,l,c]=await Promise.all([
      sb.from('cep_public_productions').select('title,production_type,authors,journal_or_event,doi,publication_date,public_url,sector,institution').order('publication_date',{ascending:false}),
-     sb.from('cep_public_research_lines').select('name,description,objectives').order('name')
+     sb.from('cep_public_research_lines').select('name,description,objectives').order('name'),
+     sb.from('cep_public_content').select('title,description,public_url').eq('published',true).eq('content_type','production').order('created_at',{ascending:false})
     ]);
-    if(p.error)throw p.error;if(l.error)throw l.error;
-    const b=$('#publicProductions');if(b)b.innerHTML=cards(p.data,x=>'<article class="card"><small>'+esc(x.production_type||'Produção científica')+'</small><h3>'+esc(x.title)+'</h3><p>'+esc((x.authors||[]).map(a=>a.name||a).join(', '))+'</p><p>'+esc(x.journal_or_event||'')+' · '+esc(x.publication_date||'')+' · '+esc(x.sector||'')+'</p>'+(href(x.public_url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.public_url)+'">Acessar produção</a>':'')+'</article>','Ainda não há produções científicas publicadas.');
+    if(p.error)throw p.error;if(l.error)throw l.error;if(c.error)throw c.error;
+    const productionItems=[...(p.data||[]).map(x=>({title:x.title,kind:x.production_type,authors:(x.authors||[]).map(a=>a.name||a).join(', '),journal:x.journal_or_event,date:x.publication_date,sector:x.sector,url:x.public_url})),...(c.data||[]).map(x=>({title:x.title,kind:'Produção científica',authors:x.description||'',url:x.public_url}))];
+    const b=$('#publicProductions');if(b)b.innerHTML=cards(productionItems,x=>'<article class="card"><small>'+esc(x.kind||'Produção científica')+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.authors||'')+'</p><p>'+esc(x.journal||'')+' · '+esc(x.date||'')+' · '+esc(x.sector||'')+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Acessar produção</a>':'')+'</article>','Ainda não há produções científicas publicadas.');
     if(b&&l.data?.length)b.insertAdjacentHTML('beforeend','<section class="card" style="grid-column:1/-1"><h3>Linhas de pesquisa ativas</h3>'+l.data.map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.description||x.objectives||'')+'</p>').join('')+'</section>');
    }
    if(id==='eventos'||id==='agenda'){
