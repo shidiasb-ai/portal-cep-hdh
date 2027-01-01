@@ -8,7 +8,7 @@
  const shell=()=>{
   const nav=$('#workspaceNav'); if(nav&&!$('#advNav')){
    const d=document.createElement('div');d.id='advNav';d.innerHTML='<div style="padding:18px 14px 6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#71869a">CONTROLE E CONTEÚDO</div>'+
-   [['advDashboard','▦ Painel gerencial'],['advResearchers','♙ Cadastro de pesquisadores'],['advReviews','☑ Análise documental'],['advTeam','♧ Equipe e vínculos'],['advFollow','◷ Acompanhamento e encerramento'],['advPublic','▤ Conteúdo do portal'],['advMeetings','▣ Pautas e deliberações'],['advUsers','♙ Usuários e permissões']].map(([id,t])=>'<button type="button" data-adv="'+id+'" onclick="openAdvanced(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
+   [['advDashboard','▦ Painel gerencial'],['advResearchers','♙ Cadastro de pesquisadores'],['advReviews','☑ Análise documental'],['advTeam','♧ Equipe e vínculos'],['advFollow','◷ Acompanhamento e encerramento'],['advPublic','▤ Conteúdo do portal'],['advMeetings','▣ Pautas e deliberações'],['advUsers','♙ Usuários e permissões'],['advNotifications','♧ Notificações']].map(([id,t])=>'<button type="button" data-adv="'+id+'" onclick="openAdvanced(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    nav.appendChild(d);
   }
  };
@@ -24,6 +24,7 @@
   if(id==='advPublic')return publicContent();
   if(id==='advMeetings')return meetings();
   if(id==='advUsers')return users();
+  if(id==='advNotifications')return notifications();
  }catch(e){$('#workspaceBody').innerHTML=err(e)}};
  async function dashboard(){
   page('advDashboard','Painel gerencial');
@@ -89,6 +90,16 @@
   const roles=['','admin','coordination','secretary','member','rapporteur','manager','researcher','collaborator'];
   $('#workspaceBody').insertAdjacentHTML('beforeend','<p class="section-subtitle">Atribuição de perfis por metadados protegidos do Supabase Auth. Alterações são registradas no cadastro institucional; o usuário precisa renovar a sessão para receber as novas permissões.</p><div class="card"><div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Cadastro</th><th>Último acesso</th><th>Perfil atual</th><th>Novo perfil</th><th>Ação</th></tr></thead><tbody>'+(data.users||[]).map(u=>'<tr><td>'+esc(u.email||'—')+'</td><td>'+new Date(u.created_at).toLocaleDateString('pt-BR')+'</td><td>'+(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('pt-BR'):'—')+'</td><td>'+esc(u.cep_role||'Sem perfil')+'</td><td><select id="role_'+u.id+'">'+roles.map(r=>'<option value="'+r+'" '+(r===(u.cep_role||'')?'selected':'')+'>'+(r||'Sem acesso')+'</option>').join('')+'</select></td><td><button class="btn btn-outline btn-small" onclick="saveUserRole(\''+u.id+'\')">Salvar</button></td></tr>').join('')+'</tbody></table></div></div>');
   window.saveUserRole=async id=>{const role=$('#role_'+id).value;if(!confirm('Confirmar alteração do perfil deste usuário?'))return;const r=await sb.functions.invoke('admin-users',{body:{action:'assign',user_id:id,role}});if(r.error){note(r.error.message,true);return}if(r.data?.error){note(r.data.error,true);return}note('Perfil atualizado. O usuário deverá renovar a sessão.');users()};
+ }
+
+
+ async function notifications(){
+  const [projects,mine]=await Promise.all([q('cep_research_projects','id,title,owner_user_id','title'),sb.from('cep_notifications').select('*').eq('user_id',currentAdmin.id).order('created_at',{ascending:false})]);
+  if(mine.error)throw mine.error;
+  page('advNotifications','Notificações e comunicação');
+  $('#workspaceBody').insertAdjacentHTML('beforeend','<p class="section-subtitle">Envie avisos administrativos ao pesquisador responsável vinculado à ficha e acompanhe as notificações recebidas pela sua conta.</p><form id="notifyForm" class="card"><h3>Notificar responsável da pesquisa</h3><label class="field">Pesquisa<select id="nt_project">'+projects.map(p=>'<option value="'+p.id+'">'+esc(p.title)+(p.owner_user_id?' · responsável vinculado':' · sem conta vinculada')+'</option>').join('')+'</select></label><label class="field">Título<input id="nt_title" required maxlength="180"></label><label class="field">Mensagem<textarea id="nt_body" required maxlength="3000" rows="4"></textarea></label><label class="field">Categoria<select id="nt_cat"><option value="research">Pesquisa</option><option value="document">Documentação</option><option value="deadline">Prazo</option><option value="meeting">Reunião</option><option value="general">Geral</option></select></label><label class="field">Link interno / referência<input id="nt_url"></label><button class="btn btn-primary">Enviar notificação</button></form><div class="card"><h3>Notificações da minha conta · '+mine.data.length+'</h3>'+(mine.data||[]).map(n=>'<div style="padding:12px 0;border-bottom:1px solid #e4eaf0"><b>'+esc(n.title)+'</b> · '+esc(n.category)+' · '+(n.read_at?'Lida':'Não lida')+'<p>'+esc(n.body)+'</p><small>'+new Date(n.created_at).toLocaleString('pt-BR')+'</small>'+(n.read_at?'':' <button class="btn btn-outline btn-small" onclick="markNotificationRead(\''+n.id+'\')">Marcar como lida</button>')+'</div>').join('')+'</div>');
+  $('#notifyForm').onsubmit=async e=>{e.preventDefault();const r=await sb.rpc('cep_notify_project_owner',{p_project_id:$('#nt_project').value,p_title:$('#nt_title').value,p_body:$('#nt_body').value,p_category:$('#nt_cat').value,p_target_url:$('#nt_url').value||null});if(r.error){note(r.error.message,true);return}note('Notificação enviada ao responsável vinculado.');notifications()};
+  window.markNotificationRead=async id=>{const r=await sb.from('cep_notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',currentAdmin.id);if(r.error){note(r.error.message,true);return}notifications()};
  }
 
  async function publicLoad(id){
