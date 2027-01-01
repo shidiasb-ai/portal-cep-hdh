@@ -9,7 +9,7 @@
   if(['researcher','collaborator'].includes(role()))return;
   const nav=$('#workspaceNav'); if(nav&&!$('#advNav')){
    const d=document.createElement('div');d.id='advNav';d.innerHTML='<div style="padding:18px 14px 6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#71869a">CONTROLE E CONTEÚDO</div>'+
-   [['advDashboard','▦ Painel gerencial'],['advResearchers','♙ Cadastro de pesquisadores'],['advReviews','☑ Análise documental'],['advTeam','♧ Equipe e vínculos'],['advFollow','◷ Acompanhamento e encerramento'],['advPublic','▤ Conteúdo do portal'],['advMeetings','▣ Pautas e deliberações'],['advUsers','♙ Usuários e permissões'],['advNotifications','♧ Notificações']].map(([id,t])=>'<button type="button" data-adv="'+id+'" onclick="openAdvanced(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
+   [['advDashboard','▦ Painel gerencial'],['advResearchers','♙ Cadastro de pesquisadores'],['advReviews','☑ Análise documental'],['advTeam','♧ Equipe e vínculos'],['advFollow','◷ Acompanhamento e encerramento'],['advPublic','▤ Conteúdo do portal'],['advMeetings','▣ Pautas e deliberações'],['advUsers','♙ Usuários e permissões'],['advNotifications','♧ Notificações'],['advMessages','✉ Caixa de mensagens']].map(([id,t])=>'<button type="button" data-adv="'+id+'" onclick="openAdvanced(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    nav.appendChild(d);
   }
  };
@@ -27,6 +27,7 @@
   if(id==='advMeetings')return meetings();
   if(id==='advUsers')return users();
   if(id==='advNotifications')return notifications();
+  if(id==='advMessages')return messages();
  }catch(e){$('#workspaceBody').innerHTML=err(e)}};
  async function dashboard(){
   page('advDashboard','Painel gerencial');$('#workspaceBody').insertAdjacentHTML('beforeend','<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-outline btn-small" onclick="exportPortalProjects()">Exportar pesquisas (CSV)</button></div>');
@@ -132,6 +133,15 @@
 
 
  window.exportPortalProjects=async()=>{const {data,error}=await sb.from('cep_research_projects').select('protocol,title,ethics_status,institutional_status,execution_status,visibility,planned_start,planned_end,proposing_institution,thematic_area,research_type,created_at');if(error){note(error.message,true);return}const cols=['Protocolo','Título','Situação ética externa','Autorização institucional','Execução','Visibilidade','Início previsto','Término previsto','Instituição','Área temática','Tipo de estudo','Cadastro'];const keys=['protocol','title','ethics_status','institutional_status','execution_status','visibility','planned_start','planned_end','proposing_institution','thematic_area','research_type','created_at'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols,...(data||[]).map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='relatorio_pesquisas_hdh.csv';a.click();URL.revokeObjectURL(url)};
+
+
+ async function messages(){
+  if(!admin()){alert('A caixa de mensagens é restrita ao administrador.');return}
+  const data=await q('cep_messages','*','created_at');
+  page('advMessages','Caixa de mensagens');
+  $('#workspaceBody').insertAdjacentHTML('beforeend','<p class="section-subtitle">Mensagens recebidas pelo formulário público. O status acompanha o tratamento administrativo; a resposta externa deve ser realizada pelo canal institucional.</p><div class="card"><h3>Mensagens recebidas · '+data.length+'</h3>'+(data||[]).map(m=>'<article style="padding:14px 0;border-bottom:1px solid #e4eaf0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>'+esc(m.name)+'</b><small>'+new Date(m.created_at).toLocaleString('pt-BR')+'</small></div><p>'+esc(m.email)+' · <span>'+esc(m.status)+'</span></p><p>'+esc(m.message)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="msg_status_'+m.id+'"><option value="Nova" '+(m.status==='Nova'?'selected':'')+'>Nova</option><option value="Lida" '+(m.status==='Lida'?'selected':'')+'>Lida</option><option value="Respondida" '+(m.status==='Respondida'?'selected':'')+'>Respondida</option></select><button class="btn btn-outline btn-small" onclick="saveMessageStatus(\''+m.id+'\')">Atualizar status</button><a class="btn btn-outline btn-small" href="mailto:'+esc(m.email)+'?subject='+encodeURIComponent('Comissão de Ética em Pesquisa - HDH')+'">Responder por e-mail</a></div></article>').join('')||'<p>Nenhuma mensagem recebida.</p>'+'</div>');
+  window.saveMessageStatus=async id=>{const r=await sb.from('cep_messages').update({status:$('#msg_status_'+id).value}).eq('id',id);if(r.error){note(r.error.message,true);return}messages()};
+ }
 
  async function notifications(){
   const [projects,mine]=await Promise.all([q('cep_research_projects','id,title,owner_user_id','title'),sb.from('cep_notifications').select('*').eq('user_id',currentAdmin.id).order('created_at',{ascending:false})]);
