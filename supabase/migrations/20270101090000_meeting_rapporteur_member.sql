@@ -1,0 +1,1 @@
+alter table public.cep_meeting_items add column if not exists rapporteur_member_id uuid references public.cep_committee_members(id);
