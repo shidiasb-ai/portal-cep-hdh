@@ -199,27 +199,23 @@
     const r=await sb.from('cep_faq').select('question,answer,category').eq('published',true).order('position');if(r.error)throw r.error;
     const b=$('#publicFaq');if(b)b.innerHTML=r.data?.length?r.data.map(x=>'<details class="card"><summary><strong>'+esc(x.question)+'</strong></summary><p>'+esc(x.answer)+'</p></details>').join(''):empty('As perguntas frequentes ainda não foram cadastradas.');
    }
-   if(id==='pesquisador'||id==='comissao'){
-    const [c,r,fq,l,people,projects,opps,committee]=await Promise.all([
-     sb.from('cep_public_content').select('title,description,public_url').eq('published',true).eq('content_type','document').order('created_at',{ascending:false}),
-     sb.from('cep_public_resources').select('title,description,resource_type,public_url').order('title'),
-     sb.from('cep_faq').select('question,answer,category').eq('published',true).order('position'),
-     sb.from('cep_public_research_lines').select('name,description,objectives').order('name'),
-     sb.from('cep_public_researchers').select('full_name,researcher_type,institution,course_education,public_bio,orcid,hdh_sector').order('full_name'),
-     sb.from('cep_public_research_projects').select('title,summary,thematic_area,research_type,proposing_institution,execution_status').order('created_at',{ascending:false}),
-     sb.from('cep_opportunities').select('title,description,opportunity_type,sponsor,url,opens_at,closes_at').eq('published',true).order('closes_at',{ascending:true}),
-     sb.from('cep_public_committee_members').select('full_name,role,term_start,term_end').order('full_name')
-    ]);
-    [c,r,fq,l,people,projects,opps,committee].forEach(x=>{if(x.error)throw x.error});
-    let host=$('#'+id+' .container')||$('#'+id+' main');const boxId='publishedGuidance_'+id;if(host&&!$('#'+boxId))host.insertAdjacentHTML('beforeend','<div id="'+boxId+'" class="grid grid-2" style="margin-top:22px"></div>');
-    const box=$('#'+boxId);if(box)box.innerHTML='<section class="card"><h3>Orientações e comunicados</h3>'+(c.data||[]).map(x=>'<p><b>'+esc(x.title)+'</b><br>'+esc(x.description||'')+(href(x.public_url)?' · <a target="_blank" rel="noopener" href="'+href(x.public_url)+'">Saiba mais</a>':'')+'</p>').join('')+'</section><section class="card"><h3>Biblioteca e modelos</h3>'+(r.data||[]).map(x=>'<p><b>'+esc(x.title)+'</b> · '+esc(x.resource_type)+'<br>'+esc(x.description||'')+(href(x.public_url)?' · <a target="_blank" rel="noopener" href="'+href(x.public_url)+'">Acessar</a>':'')+'</p>').join('')+'</section><section class="card"><h3>Perguntas frequentes</h3>'+(fq.data||[]).map(x=>'<details style="padding:10px 0;border-bottom:1px solid #e4eaf0"><summary>'+esc(x.question)+'</summary><p>'+esc(x.answer)+'</p></details>').join('')+'</section><section class="card"><h3>Linhas de pesquisa</h3>'+(l.data||[]).map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.description||x.objectives||'')+'</p>').join('')+'</section><section class="card"><h3>Oportunidades e editais</h3>'+(opps.data||[]).map(x=>'<p><b>'+esc(x.title)+'</b> · '+esc(x.opportunity_type)+'<br>'+esc(x.description||'')+'<br>'+esc(x.sponsor||'')+' · Inscrições até '+esc(x.closes_at||'')+(href(x.url)?' · <a target="_blank" rel="noopener" href="'+href(x.url)+'">Acessar edital</a>':'')+'</p>').join('')+'</section>'+(id==='comissao'?'<section class="card"><h3>Composição vigente da Comissão</h3>'+(committee.data||[]).map(x=>'<p><b>'+esc(x.full_name)+'</b> · '+esc(x.role)+'<br><small>Mandato: '+esc(x.term_start||'')+' a '+esc(x.term_end||'')+'</small></p>').join('')+'</section>':'');
+   if(id==='inicio'||id==='pesquisas-publicas'){
+    const r=await sb.from('cep_public_research_projects').select('title,summary,thematic_area,research_type,proposing_institution,execution_status').order('created_at',{ascending:false}).limit(id==='inicio'?3:50);
+    if(r.error)throw r.error;
+    const html=cards(r.data,x=>'<article class="card"><small>'+esc(x.thematic_area||x.research_type||'Pesquisa institucional')+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.summary||'')+'</p><p>'+esc(x.proposing_institution||'')+' · '+esc(x.execution_status||'')+'</p></article>','Não há pesquisas com divulgação pública autorizada no momento.');
+    const b=$(id==='inicio'?'#publicResearchProjects':'#publicResearchProjectsList');if(b)b.innerHTML=html;
+   }
+   if(id==='comissao'){
+    const r=await sb.from('cep_public_committee_members').select('full_name,role,term_start,term_end').order('full_name');if(r.error)throw r.error;
+    const host=$('#comissao .container')||$('#comissao main');const boxId='committeeDirectory';if(host&&!$('#'+boxId))host.insertAdjacentHTML('beforeend','<section class="card" id="'+boxId+'" style="margin-top:22px"><h3>Composição vigente da Comissão</h3><div id="committeeDirectoryRows"></div></section>');
+    const b=$('#committeeDirectoryRows');if(b)b.innerHTML=r.data?.length?r.data.map(x=>'<p><strong>'+esc(x.full_name)+'</strong> · '+esc(x.role)+'<br><small>Mandato: '+esc(x.term_start||'')+' a '+esc(x.term_end||'')+'</small></p>').join(''):empty('A composição vigente ainda não foi publicada.');
    }
   }catch(e){console.warn('Falha ao carregar conteúdo público:',e);const target=$('#publicResearchLines,#publicResearchers,#publicAgenda,#publicOpportunities,#publicLibrary,#publicFaq,#publicProductions,#publicEvents');if(target&&target.textContent.includes('Carregando'))target.innerHTML=empty('Não foi possível carregar este conteúdo agora. Tente novamente em instantes.')}
  }
  const oldShowPublic=window.showPublic;
- window.showPublic=function(id,b){const result=oldShowPublic?.(id,b);if(['producao','eventos','pesquisador','comissao','linhas','pesquisadores-publicos','agenda','oportunidades','biblioteca','faq'].includes(id))publicLoad(id);return result};
+ window.showPublic=function(id,b){const result=oldShowPublic?.(id,b);if(['inicio','pesquisas-publicas','producao','eventos','comissao','linhas','pesquisadores-publicos','agenda','oportunidades','biblioteca','faq'].includes(id))publicLoad(id);return result};
 
  const orig=window.openWorkspace;
  window.openWorkspace=function(id){if(['researcher','collaborator'].includes(role()))return window.openAdvanced('advResearcherPortal');if(id&&id.startsWith('adv'))return window.openAdvanced(id);return orig?.(id)};
- document.addEventListener('DOMContentLoaded',()=>{shell();if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(shell).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',()=>{shell();publicLoad('inicio');if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(shell).observe(document.documentElement,{childList:true,subtree:true});
 })();
