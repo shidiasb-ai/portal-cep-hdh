@@ -172,3 +172,12 @@ td{padding:10px!important;font-size:12px!important}
  #admin.active .sidebar{width:min(86vw,300px)!important;min-width:0!important}
  #admin.active .admin-header h1{font-size:19px!important}
 }
+
+
+/* Busca transversal e padronização de listas em português do Brasil */
+.section-search-wrap{display:grid;grid-template-columns:minmax(180px,1fr);gap:5px;margin:0 0 16px;padding:12px 14px;background:#fff;border:1px solid #DFE7EF;border-radius:11px;box-shadow:0 3px 12px rgba(16,43,70,.035)}
+.section-search-label{font-size:11px;font-weight:700;color:#52677B}
+.section-search-input{width:100%;min-height:38px;border:1px solid #C9D5E1;border-radius:8px;padding:8px 11px;background:#FBFCFE;color:#19344E;font:inherit;font-size:13px;outline:none}
+.section-search-input:focus{border-color:#4C82B8;box-shadow:0 0 0 3px rgba(76,130,184,.12)}
+.section-search-count{font-size:10px;color:#75869A;min-height:14px}
+[hidden]{display:none!important}
