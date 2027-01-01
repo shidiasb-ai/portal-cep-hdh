@@ -34,3 +34,6 @@ where visibility = 'public_summary'
  and execution_status in ('approved','running','completed');
 
 grant select on public.cep_public_research_projects to anon, authenticated;
+
+-- Coluna consultada pela policy RLS da view.
+grant select (public_profile) on public.cep_researchers to anon;
