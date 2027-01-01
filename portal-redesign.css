@@ -100,3 +100,5 @@ th{padding:14px!important;background:#EAF1F8!important;color:#294B6B!important;f
 /* Oculta atalhos legados substituídos pelos módulos integrados. */
 #admin.active .sidebar>button[data-tab='projects'],#admin.active .sidebar>button[data-tab='researchers'],#admin.active .sidebar>button[data-tab='meetings'],#admin.active .sidebar>button[data-tab='communications'],#admin.active .sidebar>button[data-tab='team']{display:none!important}
 #admin.active .sidebar>button[data-tab='dashboard']{display:flex!important}
+
+#admin.active .sidebar #workspaceNav button.active,#admin.active .sidebar #advNav button.active{background:rgba(255,255,255,.18)!important;color:#fff!important;border-color:rgba(255,255,255,.2)!important;box-shadow:inset 3px 0 #9CC7F0!important}
