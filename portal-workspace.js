@@ -21,7 +21,7 @@
  function setPage(id,title){
   document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));
   const p=$('#workspacePages');p.style.display='block';p.classList.add('active');
-  document.querySelectorAll('[data-workspace]').forEach(x=>x.classList.toggle('active',x.dataset.workspace===id));
+  document.querySelectorAll('[data-workspace]').forEach(x=>x.classList.toggle('active',x.dataset.workspace===id));document.querySelectorAll('.sidebar>button[data-tab]').forEach(x=>x.classList.remove('active'));
   const t=$('#adminTitle');if(t)t.textContent=title;
   const sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}
   $('#workspaceBody').innerHTML='<div class="card"><p>Carregando dados institucionais...</p></div>';
