@@ -31,10 +31,11 @@ Deno.serve(async (req: Request) => {
       if (requestType === "project" && !title) return json({ error: "O título da pesquisa é obrigatório." }, 400);
       if (title.length > 500 || String(p.summary || "").length > 12000 || String(p.objective || "").length > 6000 || String(p.initial_question || "").length > 6000) return json({ error: "Um dos campos excede o limite permitido." }, 400);
       if (!attachments || attachments.length > 10 || attachments.some((a: any) => !/^public-intake\/[A-Za-z0-9._/-]+$/.test(String(a?.path || "")) || !String(a?.name || "").trim() || String(a.name).length > 255)) return json({ error: "Lista de anexos inválida." }, 400);
+      const cleanupAttachments = async () => { const paths = attachments.map((a: any) => String(a.path)); if (paths.length) await admin.storage.from("cep-private-documents").remove(paths); };
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { count, error: countError } = await admin.from("cep_submissions").select("id", { count: "exact", head: true }).eq("researcher_email", email).gte("created_at", since);
-      if (countError) return json({ error: "Não foi possível validar o limite de solicitações." }, 503);
-      if ((count || 0) >= 5) return json({ error: "Limite diário de solicitações atingido. Entre em contato com a Comissão." }, 429);
+      if (countError) { await cleanupAttachments(); return json({ error: "Não foi possível validar o limite de solicitações." }, 503); }
+      if ((count || 0) >= 5) { await cleanupAttachments(); return json({ error: "Limite diário de solicitações atingido. Entre em contato com a Comissão." }, 429); }
       const { data, error } = await admin.from("cep_submissions").insert({
         request_type: requestType, title: title || null, researcher_name: name, researcher_email: email,
         phone: String(p.phone || "").slice(0, 80) || null,
@@ -49,7 +50,7 @@ Deno.serve(async (req: Request) => {
         initial_question: String(p.initial_question || "").slice(0, 6000) || null,
         attachments
       }).select("protocol").single();
-      if (error || !data?.protocol) return json({ error: "Não foi possível registrar a solicitação." }, 500);
+      if (error || !data?.protocol) { await cleanupAttachments(); return json({ error: "Não foi possível registrar a solicitação." }, 500); }
       return json({ success: true, protocol: data.protocol });
     }
 
