@@ -327,3 +327,19 @@ body:has(#admin.active) .footer{
  body:has(#admin.active) #admin.active .admin-main{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
  body:has(#admin.active) .footer{position:relative!important;display:block!important}
 }
+
+
+/* Menu lateral ocupa toda a altura útil da janela no painel administrativo. */
+@media(min-width:701px){
+ body:has(#admin.active) #admin.active .admin-layout{
+  align-items:stretch!important;
+ }
+ body:has(#admin.active) #admin.active .sidebar{
+  align-self:stretch!important;
+  height:calc(100dvh - 112px)!important;
+  min-height:calc(100dvh - 112px)!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  box-sizing:border-box!important;
+ }
+}
