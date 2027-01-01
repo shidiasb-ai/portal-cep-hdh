@@ -29,7 +29,7 @@
   if(id==='advNotifications')return notifications();
  }catch(e){$('#workspaceBody').innerHTML=err(e)}};
  async function dashboard(){
-  page('advDashboard','Painel gerencial');
+  page('advDashboard','Painel gerencial');$('#workspaceBody').insertAdjacentHTML('beforeend','<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-outline btn-small" onclick="exportPortalProjects()">Exportar pesquisas (CSV)</button></div>');
   const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_project_closures','cep_meetings','cep_productions'];
   const vals=await Promise.all(names.map(async t=>{const r=await sb.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count||0}));
   const labels=['Pesquisas cadastradas','Pesquisadores','Documentos enviados','Itens de análise documental','Atualizações de pesquisa','Solicitações de encerramento','Reuniões registradas','Produções científicas'];
@@ -129,6 +129,9 @@
   window.saveUserRole=async id=>{const role=$('#role_'+id).value;if(!confirm('Confirmar alteração do perfil deste usuário?'))return;const r=await sb.functions.invoke('admin-users',{body:{action:'assign',user_id:id,role}});if(r.error){note(r.error.message,true);return}if(r.data?.error){note(r.data.error,true);return}note('Perfil atualizado. O usuário deverá renovar a sessão.');users()};
  }
 
+
+
+ window.exportPortalProjects=async()=>{const {data,error}=await sb.from('cep_research_projects').select('protocol,title,ethics_status,institutional_status,execution_status,visibility,planned_start,planned_end,proposing_institution,thematic_area,research_type,created_at');if(error){note(error.message,true);return}const cols=['Protocolo','Título','Situação ética externa','Autorização institucional','Execução','Visibilidade','Início previsto','Término previsto','Instituição','Área temática','Tipo de estudo','Cadastro'];const keys=['protocol','title','ethics_status','institutional_status','execution_status','visibility','planned_start','planned_end','proposing_institution','thematic_area','research_type','created_at'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols,...(data||[]).map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='relatorio_pesquisas_hdh.csv';a.click();URL.revokeObjectURL(url)};
 
  async function notifications(){
   const [projects,mine]=await Promise.all([q('cep_research_projects','id,title,owner_user_id','title'),sb.from('cep_notifications').select('*').eq('user_id',currentAdmin.id).order('created_at',{ascending:false})]);
