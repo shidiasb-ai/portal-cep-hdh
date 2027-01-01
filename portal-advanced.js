@@ -89,7 +89,7 @@
   const email=(currentAdmin.email||'').toLowerCase();
   const prof=await sb.from('cep_researchers').select('*').eq('email',email).maybeSingle();
   if(prof.error)throw prof.error;
-  page('advResearcherPortal','Área do pesquisador');
+  page('advResearcherPortal','Área do pesquisador');$('#workspaceBody').insertAdjacentHTML('beforeend','<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-outline btn-small" onclick="logoutAdmin()">Sair do portal</button></div>');
   if(!prof.data){$('#workspaceBody').insertAdjacentHTML('beforeend','<div class="card"><h3>Cadastro ainda não vinculado</h3><p>Seu usuário autenticado não foi associado a um cadastro de pesquisador no Portal HDH. Entre em contato com a Secretaria da Comissão para concluir o vínculo.</p></div>');return}
   const researcher=prof.data;
   const [team,owned,pubs,notifications]=await Promise.all([
