@@ -105,12 +105,17 @@
    const pending=records.filter(x=>['pending','contacted'].includes(x.contact_status)).length;
    $('#monthlyCycleState').textContent=closed?'Competência fechada':records.length?'Coleta em andamento':'Competência ainda não preparada';
    $('#monthlyCycleState').style.background=closed?'#E6F4EC':'#EAF1F8';
-   $('#monthlySummary').innerHTML=[
+   const monthlyStats=[
     ['Pesquisas na rotina',records.length],
     ['Retornos recebidos',responded],
     ['Aguardando contato/retorno',pending],
-    ['Sem resposta',noResponse]
-   ].map(x=>'<div class="card" style="padding:13px"><small>'+x[0]+'</small><strong style="display:block;font-size:25px;color:#173D60;margin-top:5px">'+x[1]+'</strong></div>').join('');
+    ['Sem resposta',noResponse],
+    ['Em avaliação ética',records.filter(x=>['submitted','under_review'].includes(x.ethics_status)).length],
+    ['Autorizadas pelo HDH',records.filter(x=>x.institutional_status==='authorized').length],
+    ['Em execução',records.filter(x=>['in_progress','active'].includes(x.execution_status)).length],
+    ['Encerradas no mês',records.filter(x=>['completed','closed'].includes(x.execution_status)).length]
+   ];
+   $('#monthlySummary').innerHTML=monthlyStats.map(x=>'<div class="card" style="padding:13px"><small>'+x[0]+'</small><strong style="display:block;font-size:25px;color:#173D60;margin-top:5px">'+x[1]+'</strong></div>').join('');
    const prepare=$('#monthlyPrepare');if(prepare)prepare.disabled=closed;
    if(!records.length){
     $('#monthlyList').innerHTML=allProjects.length?'<div class="notice">A lista desta competência ainda não foi preparada. Ao iniciar, o portal criará uma linha de acompanhamento para cada pesquisa em atividade, sem alterar as fichas originais.</div>':'<div class="notice">Ainda não há pesquisas cadastradas para acompanhamento mensal.</div>';
