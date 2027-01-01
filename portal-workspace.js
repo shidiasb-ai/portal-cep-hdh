@@ -2,6 +2,7 @@
 (function(){
  const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const roles=['admin','coordination','secretary','member','rapporteur','manager'];
+ const optionLabels={active:'Ativo',inactive:'Inativo',draft:'Rascunho',published:'Publicado',under_review:'Em análise',planned:'Planejada',called:'Convocada',held:'Realizada',minutes_pending:'Ata pendente',approved:'Aprovada',ordinary:'Ordinária',extraordinary:'Extraordinária',new:'Nova',in_discussion:'Em discussão',converted:'Convertida',archived:'Arquivada',true:'Sim',false:'Não'};
  const labels={workspaceProjects:'Pesquisas · ficha única',workspaceLines:'Linhas de pesquisa',workspaceProduction:'Produção científica',workspaceMeetings:'Reuniões e deliberações',workspaceResources:'Oportunidades e capacitações',workspaceIdeas:'Banco de ideias',workspaceAdmin:'Administração e auditoria'};
  const defs={
   workspaceLines:{table:'cep_research_lines',title:'Linhas de pesquisa',fields:[['name','Nome da linha','text',true],['description','Descrição','textarea'],['rationale','Justificativa','textarea'],['objectives','Objetivos','textarea'],['related_topics','Temas relacionados (separar por vírgula)','text'],['sectors','Setores envolvidos (separar por vírgula)','text'],['status','Situação','select',['active','inactive']]]},
@@ -34,7 +35,7 @@
  function fieldHtml(f){
   const [key,label,type,extra]=f, req=extra===true?'required':'';
   if(type==='textarea')return '<label class="field" style="display:block;margin:10px 0">'+label+'<textarea id="wf_'+key+'" '+req+' rows="3" style="width:100%"></textarea></label>';
-  if(type==='select')return '<label class="field" style="display:block;margin:10px 0">'+label+'<select id="wf_'+key+'" style="width:100%">'+extra.map(v=>'<option value="'+esc(v)+'">'+esc(v==='true'?'Sim':v==='false'?'Não':v)+'</option>').join('')+'</select></label>';
+  if(type==='select')return '<label class="field" style="display:block;margin:10px 0">'+label+'<select id="wf_'+key+'" style="width:100%">'+extra.map(v=>'<option value="'+esc(v)+'">'+esc(optionLabels[v]||v)+'</option>').join('')+'</select></label>';
   return '<label class="field" style="display:block;margin:10px 0">'+label+'<input id="wf_'+key+'" type="'+type+'" '+req+' style="width:100%"></label>';
  }
  function formHtml(def){return '<form id="workspaceForm" class="card" style="margin:16px 0"><h3>Novo registro</h3><div class="grid grid-2">'+def.fields.map(fieldHtml).join('')+'</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" type="submit">Salvar registro</button><button class="btn btn-outline" type="reset">Limpar</button></div><div id="workspaceMessage" class="message"></div></form>'}
