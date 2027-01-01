@@ -18,7 +18,10 @@
  };
  const roleLabels={admin:'Administrador',coordination:'Coordenação',secretary:'Secretaria',member:'Membro',rapporteur:'Relator(a)',manager:'Gestor(a)',researcher:'Pesquisador(a)',collaborator:'Colaborador(a)'};
  function translateSelects(root=document){
-  root.querySelectorAll('select option').forEach(o=>{const key=String(o.value||'').trim().toLowerCase();if(optionLabels[key]&&o.textContent!==optionLabels[key])o.textContent=optionLabels[key];});
+  if(!root)return;root.querySelectorAll('select option').forEach(o=>{const key=String(o.value||'').trim().toLowerCase();const label=optionLabels[key]||(o.textContent.trim().toLowerCase()==='undefined'?'—':null);if(label&&o.textContent!==label)o.textContent=label;});
+ }
+ function cleanUndefined(root=document){
+  if(!root)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){if(node.nodeValue.trim()==='undefined')node.nodeValue='—';}
  }
  function installSectionSearch(){
   const body=$('#workspaceBody');if(!body||body.querySelector('#sectionSearchWrap'))return;
