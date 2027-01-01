@@ -474,3 +474,32 @@ body:not(:has(#admin.active)) > .footer{
     grid-template-rows:auto auto minmax(calc(100dvh - 285px),auto) auto!important;
   }
 }
+
+
+/* Alinhamento correto do rodapé público:
+   conteúdo curto ocupa o espaço livre; conteúdo longo expande a página. */
+body:not(:has(#admin.active)){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto minmax(max-content,1fr) auto!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  align-content:normal!important;
+}
+body:not(:has(#admin.active)) > .topbar{grid-column:1;grid-row:1}
+body:not(:has(#admin.active)) > #publicNav{grid-column:1;grid-row:2}
+body:not(:has(#admin.active)) > section.page.active:not(#admin){
+  grid-column:1!important;
+  grid-row:3!important;
+  min-height:0!important;
+  height:auto!important;
+  align-self:stretch!important;
+  margin-block:0!important;
+}
+body:not(:has(#admin.active)) > .footer{
+  grid-column:1!important;
+  grid-row:4!important;
+  align-self:stretch!important;
+  margin:0!important;
+  position:relative!important;
+}
