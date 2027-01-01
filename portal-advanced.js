@@ -494,5 +494,5 @@
 
  const orig=window.openWorkspace;
  window.openWorkspace=function(id){if(['researcher','collaborator'].includes(role()))return window.openAdvanced('advResearcherPortal');if(id&&id.startsWith('adv'))return window.openAdvanced(id);return orig?.(id)};
- document.addEventListener('DOMContentLoaded',()=>{shell();publicLoad('inicio');cleanUndefined(document.body);translateSelects(document.body);if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(()=>{shell();cleanUndefined(document.body);translateSelects(document.body)}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#admin .admin-content').forEach(x=>{if(x.id!=='workspacePages'){x.classList.remove('active');x.style.display='none'}});const staleBody=$('#workspaceBody');if(staleBody)staleBody.replaceChildren();shell();publicLoad('inicio');cleanUndefined(document.body);translateSelects(document.body);if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(()=>{shell();cleanUndefined(document.body);translateSelects(document.body)}).observe(document.body,{childList:true,subtree:true});
 })();
