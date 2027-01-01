@@ -22,7 +22,7 @@
  function setPage(id,title){
   document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));
   const p=$('#workspacePages');p.style.display='block';p.classList.add('active');
-  document.querySelectorAll('[data-workspace]').forEach(x=>x.classList.toggle('active',x.dataset.workspace===id));document.querySelectorAll('.sidebar>button[data-tab]').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.sidebar [data-tab],.sidebar [data-adv],.sidebar [data-workspace]').forEach(x=>x.classList.remove('active'));const selected=$('.sidebar [data-workspace="'+id+'"]');if(selected)selected.classList.add('active');
   const t=$('#adminTitle');if(t)t.textContent=title;
   const sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}
   $('#workspaceBody').innerHTML='<div class="card"><p>Carregando dados institucionais...</p></div>';
@@ -101,7 +101,7 @@
   return renderGeneric(id);
  };
  const old=window.showAdmin;
- if(typeof old==='function')window.showAdmin=function(id,b){$('#workspacePages')?.classList.remove('active');if($('#workspacePages'))$('#workspacePages').style.display='none';old(id,b)};
+ if(typeof old==='function')window.showAdmin=function(id,b){$('#workspacePages')?.classList.remove('active');if($('#workspacePages'))$('#workspacePages').style.display='none';document.querySelectorAll('.sidebar [data-adv],.sidebar [data-workspace]').forEach(x=>x.classList.remove('active'));old(id,b)};
  document.addEventListener('DOMContentLoaded',addShell);
  const observer=new MutationObserver(()=>{if($('#admin')?.classList.contains('active'))addShell()});
  observer.observe(document.documentElement,{childList:true,subtree:true});
