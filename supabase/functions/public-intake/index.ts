@@ -61,6 +61,21 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ error: "Não foi possível consultar o protocolo." }, 503);
       return json({ record: data || null });
     }
+    if (body.action === "contact") {
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const message = String(body.message || "").trim();
+      if (!name || name.length > 200) return json({ error: "Informe um nome válido." }, 400);
+      if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(email) || email.length > 254) return json({ error: "Informe um e-mail válido." }, 400);
+      if (message.length < 5 || message.length > 5000) return json({ error: "A mensagem deve ter entre 5 e 5.000 caracteres." }, 400);
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { count, error: countError } = await admin.from("cep_messages").select("id", { count: "exact", head: true }).eq("email", email).gte("created_at", since);
+      if (countError) return json({ error: "Não foi possível validar o limite de mensagens." }, 503);
+      if ((count || 0) >= 5) return json({ error: "Limite diário de mensagens atingido. Tente novamente amanhã." }, 429);
+      const { error } = await admin.from("cep_messages").insert({ name, email, message, status: "Nova" });
+      if (error) return json({ error: "Não foi possível registrar a mensagem." }, 500);
+      return json({ success: true });
+    }
     return json({ error: "Ação não reconhecida." }, 400);
   } catch (_error) {
     return json({ error: "Não foi possível concluir a solicitação. Tente novamente." }, 500);
