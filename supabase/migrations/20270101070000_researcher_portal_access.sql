@@ -105,3 +105,5 @@ create policy cep_project_file_owner_team_read on storage.objects
      select 1 from public.cep_project_team tm join public.cep_researchers r on r.id=tm.researcher_id
      where tm.project_id=p.id and tm.status='active'
      and lower(r.email)=lower(coalesce((select auth.jwt()->>'email'),''))))));
+
+drop policy if exists cep_team_researcher_read on public.cep_project_team; drop policy if exists cep_team_researcher_request on public.cep_project_team;
