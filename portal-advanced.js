@@ -109,7 +109,7 @@
     '<div id="monthlyCycleActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>'+
     '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
    '</section>'+
-   '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3>'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div><div class="card"><h3>Documentos aguardando análise</h3>'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'<h3 style="margin-top:18px">Próximas reuniões</h3>'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div>');
+   '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3><div id="dashboardRecentProjects">'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div></div><div class="card"><h3>Documentos aguardando análise</h3><div id="dashboardPendingDocs">'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'</div><h3 style="margin-top:18px">Próximas reuniões</h3><div id="dashboardUpcomingMeetings">'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div></div>');
      if(!window.__cepMonthlyHandlersBound){
     window.__cepMonthlyHandlersBound=true;
     document.addEventListener('click',async event=>{
@@ -171,6 +171,9 @@
    draw('cepChartMonthly',lastMonths.map(x=>x.label),monthlyByPeriod);
    const types=[...new Set(fprod.map(p=>p.production_type||p.type||p.category).filter(Boolean))].map(v=>[v,fprod.filter(p=>(p.production_type||p.type||p.category)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
    draw('cepChartProduction',types.map(x=>x[0]),types.map(x=>x[1]));
+   const recent=$('#dashboardRecentProjects');if(recent)recent.innerHTML=fp.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')||'<p>Não há pesquisas no período selecionado.</p>';
+   const pending=$('#dashboardPendingDocs');if(pending)pending.innerHTML=fd.filter(x=>['submitted','pending','under_review'].includes(x.status)).slice(0,8).map(x=>'<p>'+esc(x.title)+' · '+esc(x.document_type)+'</p>').join('')||'<p>Não há documentos pendentes no período.</p>';
+   const upcoming=$('#dashboardUpcomingMeetings');if(upcoming)upcoming.innerHTML=fmeet.filter(x=>x.starts_at&&new Date(x.starts_at)>=new Date()&&(!start||new Date(x.starts_at)>=start)&&(!end||new Date(x.starts_at)<=end)).slice(0,5).map(x=>'<p>'+esc(x.title)+' · '+new Date(x.starts_at).toLocaleString('pt-BR')+'</p>').join('')||'<p>Não há reuniões futuras no período.</p>';
   };
   const monthCounts=monthLabels.map((_,i)=>projects.filter(p=>{const d=p.created_at||p.submitted_at;return d&&new Date(d).getMonth()===i}).length);
   draw('cepChartMonths',monthLabels,monthCounts);
