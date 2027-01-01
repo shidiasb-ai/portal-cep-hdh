@@ -3,7 +3,7 @@
  const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const role=()=>currentAdmin?.app_metadata?.cep_role||'';
  const staff=()=>['admin','coordination','secretary','member','rapporteur','manager'].includes(role());
- const admin=()=>role()==='admin';
+ const admin=()=>role()==='admin'; const canManagePublic=()=>['admin','coordination','secretary','manager'].includes(role());
  const note=(m,bad=false)=>{let e=$('#advMsg');if(e){e.textContent=m;e.style.color=bad?'#b42318':'#26734d'}};
  const shell=()=>{
   if(['researcher','collaborator'].includes(role()))return;
@@ -12,12 +12,12 @@
    [['advDashboard','▦ Painel gerencial'],['advResearchers','♙ Cadastro de pesquisadores'],['advReviews','☑ Análise documental'],['advTeam','♧ Equipe e vínculos'],['advFollow','◷ Acompanhamento e encerramento'],['advPublic','▤ Conteúdo do portal'],['advMeetings','▣ Pautas e deliberações'],['advUsers','♙ Usuários e permissões'],['advNotifications','♧ Notificações'],['advMessages','✉ Caixa de mensagens']].map(([id,t])=>'<button type="button" data-adv="'+id+'" onclick="openAdvanced(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    nav.appendChild(d);
   }
-  ['advUsers','advMessages'].forEach(id=>{const el=$('#advNav [data-adv="'+id+'"]');if(el)el.style.display=admin()?'block':'none'});
+  ['advUsers','advMessages'].forEach(id=>{const el=$('#advNav [data-adv="'+id+'"]');if(el)el.style.display=admin()?'block':'none'});const pub=$('#advNav [data-adv="advPublic"]');if(pub)pub.style.display=canManagePublic()?'block':'none';
  };
  function page(id,title,html){const researcherMode=['researcher','collaborator'].includes(role());const side=$('.sidebar');if(side)side.style.display=researcherMode?'none':'';const layout=$('.admin-layout');if(layout)layout.style.gridTemplateColumns=researcherMode?'1fr':'';document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));const p=$('#workspacePages');if(p){p.style.display='block';p.classList.add('active')}$('#workspaceBody').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 class="section-title">'+title+'</h2></div><div id="advMsg" class="message" aria-live="polite"></div></div>'+html;document.querySelectorAll('[data-adv]').forEach(x=>{x.style.background=x.dataset.adv===id?'#EAF1F8':'transparent';x.style.color=x.dataset.adv===id?'#174B76':'#29445d'});let t=$('#adminTitle');if(t)t.textContent=title;let sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}}
  async function q(table,select='*',order='created_at'){let r=await sb.from(table).select(select).order(order,{ascending:false});if(r.error)throw r.error;return r.data||[]}
  const err=e=>'<div class="card"><strong>Não foi possível carregar esta área.</strong><p>'+esc(e.message||e)+'</p></div>';
- window.openAdvanced=async id=>{const researcherMode=['researcher','collaborator'].includes(role());if(researcherMode&&id!=='advResearcherPortal'){alert('Este perfil acessa apenas o ambiente do pesquisador.');return}if(!staff()&&!researcherMode){alert('Acesso restrito.');return}shell();try{
+ window.openAdvanced=async id=>{const researcherMode=['researcher','collaborator'].includes(role());if(researcherMode&&id!=='advResearcherPortal'){alert('Este perfil acessa apenas o ambiente do pesquisador.');return}if(id==='advPublic'&&!canManagePublic()){alert('A publicação institucional é restrita aos perfis autorizados.');return}if(!staff()&&!researcherMode){alert('Acesso restrito.');return}shell();try{
   if(id==='advResearcherPortal')return researcherPortal();
   if(id==='advDashboard')return dashboard();
   if(id==='advResearchers')return researchers();
