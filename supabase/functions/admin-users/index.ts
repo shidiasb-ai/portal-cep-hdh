@@ -31,6 +31,21 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ error: error.message }, 400);
       return json({ users: (data.users || []).map(u => ({ id: u.id, email: u.email, created_at: u.created_at, last_sign_in_at: u.last_sign_in_at, cep_role: u.app_metadata?.cep_role || "" })) });
     }
+    if (body.action === "invite") {
+      const email = String(body.email || "").trim().toLowerCase();
+      const role = String(body.role || "researcher");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "E-mail inválido." }, 400);
+      if (!["researcher", "collaborator"].includes(role)) return json({ error: "Convites por esta tela são restritos aos perfis de pesquisador e colaborador." }, 400);
+      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
+      if (inviteError) return json({ error: inviteError.message }, 400);
+      if (!invited.user) return json({ error: "O convite não retornou usuário." }, 500);
+      const metadata = { ...(invited.user.app_metadata || {}), cep_role: role };
+      const { error: updateError } = await admin.auth.admin.updateUserById(invited.user.id, { app_metadata: metadata });
+      if (updateError) return json({ error: "Convite enviado, mas não foi possível aplicar o perfil: " + updateError.message }, 500);
+      const { error: roleError } = await admin.from("cep_user_roles").upsert({ user_id: invited.user.id, role, active: true, assigned_by: user.id }, { onConflict: "user_id" });
+      if (roleError) return json({ error: "Convite enviado, mas houve falha ao sincronizar o perfil: " + roleError.message }, 500);
+      return json({ success: true, user_id: invited.user.id, email, role });
+    }
     if (body.action === "assign") {
       const userId = String(body.user_id || "");
       const role = String(body.role || "");
