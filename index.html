@@ -199,6 +199,23 @@ body>.footer{
 
 </style>
 <link rel="stylesheet" href="./portal-redesign.css?v=13">
+<style id="sidebar-viewport-fix">
+@media(max-width:700px){
+ body:has(#admin.active) #admin.active .admin-layout{display:block!important;overflow:visible!important;height:auto!important;min-height:0!important}
+ body:has(#admin.active) #admin.active .sidebar{
+  display:block!important;position:fixed!important;top:0!important;right:auto!important;bottom:0!important;left:0!important;
+  width:min(86vw,300px)!important;height:100vh!important;height:100dvh!important;
+  min-height:100vh!important;min-height:100dvh!important;max-height:none!important;
+  box-sizing:border-box!important;overflow-y:auto!important;overflow-x:hidden!important;
+  z-index:1000!important;align-self:auto!important;
+ }
+ body:has(#admin.active) #admin.active .sidebar.open{transform:translateX(0)!important}
+}
+@media(min-width:701px){
+ body:has(#admin.active) #admin.active .admin-layout{align-items:stretch!important;min-height:100dvh!important}
+ body:has(#admin.active) #admin.active .sidebar{height:auto!important;min-height:100dvh!important;align-self:stretch!important}
+}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="brand"><div class="brand-mark">HDH</div><div><strong>PORTAL DE PESQUISA, ÉTICA E PRODUÇÃO CIENTÍFICA</strong><small>Hospital Metropolitano Sul Dom Hélder Câmara · FGH</small></div></div><button class="btn btn-light btn-small" onclick="openLogin()">Área restrita</button></header>
