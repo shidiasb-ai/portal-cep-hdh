@@ -1,9 +1,13 @@
+drop policy if exists cep_notifications_staff_insert on public.cep_notifications;
+create policy cep_notifications_staff_insert on public.cep_notifications
+ for insert to authenticated with check (public.cep_is_staff());
+
 create or replace function public.cep_notify_project_owner(
  p_project_id uuid, p_title text, p_body text,
  p_category text default 'research', p_target_url text default null
 ) returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare v_user uuid; v_id uuid;
