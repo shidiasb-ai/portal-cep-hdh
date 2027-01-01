@@ -440,3 +440,37 @@ body:not(:has(#admin.active)) > .footer{
   body:not(:has(#admin.active)) > .topbar .brand small{font-size:9px}
   body:not(:has(#admin.active)) > section.page.active:not(#admin){min-height:max(340px,calc(100dvh - 285px))!important}
 }
+
+
+/* Rodapé com alinhamento estrutural único em todas as páginas públicas.
+   A área de conteúdo ocupa o espaço restante; páginas longas crescem sem sobrepor o rodapé. */
+body:not(:has(#admin.active)){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto minmax(calc(100dvh - 280px),auto) auto!important;
+  align-content:stretch!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+}
+body:not(:has(#admin.active)) > .topbar{grid-column:1;grid-row:1}
+body:not(:has(#admin.active)) > #publicNav{grid-column:1;grid-row:2}
+body:not(:has(#admin.active)) > section.page.active:not(#admin){
+  grid-column:1!important;
+  grid-row:3!important;
+  align-self:stretch!important;
+  min-height:0!important;
+  height:auto!important;
+  flex:none!important;
+}
+body:not(:has(#admin.active)) > .footer{
+  grid-column:1!important;
+  grid-row:4!important;
+  align-self:stretch!important;
+  margin:0!important;
+  position:relative!important;
+}
+@media(max-width:760px){
+  body:not(:has(#admin.active)){
+    grid-template-rows:auto auto minmax(calc(100dvh - 285px),auto) auto!important;
+  }
+}
