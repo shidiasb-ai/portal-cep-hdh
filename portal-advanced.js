@@ -79,13 +79,24 @@
  async function dashboard(){
   page('advDashboard','Painel gerencial');
   const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_monthly_research_tracking','cep_project_closures','cep_meetings','cep_productions'];
-  const vals=await Promise.all(names.map(async t=>{const r=await sb.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count||0}));
+  const vals=await Promise.all(names.map(async t=>{try{const r=await sb.from(t).select('id',{count:'exact',head:true});if(r.error){console.warn('Indicador indisponível em '+t,r.error.message);return null}return r.count||0}catch(e){console.warn('Indicador indisponível em '+t,e);return null}}));
   const labels=['Pesquisas cadastradas','Pesquisadores','Documentos enviados','Itens de análise documental','Atualizações de pesquisa','Registros mensais','Solicitações de encerramento','Reuniões registradas','Produções científicas'];
   const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 style="font-size:28px;margin:8px 0">'+vals[i]+'</h2></div>').join('');
-  const [projects,docs,meet]=await Promise.all([q('cep_research_projects','id,title,protocol,ethics_status,institutional_status,execution_status,responsible_researcher_id','updated_at'),q('cep_project_documents','id,project_id,title,document_type,status,uploaded_at'),q('cep_meetings','id,title,starts_at,status','starts_at')]);
+  const safeQ=async(table,select,order)=>{try{return await q(table,select,order)}catch(e){console.warn('Dados do painel indisponíveis em '+table,e);return []}};
+  const [projects,docs,meet,monthlyHistory,productions]=await Promise.all([safeQ('cep_research_projects','*','updated_at'),safeQ('cep_project_documents','id,project_id,title,document_type,status,uploaded_at'),safeQ('cep_meetings','id,title,starts_at,status','starts_at'),safeQ('cep_monthly_research_tracking','*','competence'),safeQ('cep_productions','*','created_at')]);
   const now=new Date(), monthValue=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   $('#workspaceBody').insertAdjacentHTML('beforeend',
    '<div class="grid grid-4">'+cards+'</div>'+
+   '<section class="grid grid-2" style="margin-top:16px">'+
+    '<div class="card"><h3>Pesquisas cadastradas por mês</h3><div class="chart" id="cepChartMonths"></div></div>'+
+    '<div class="card"><h3>Pesquisas por setor</h3><div class="chart" id="cepChartSectors"></div></div>'+
+    '<div class="card"><h3>Distribuição por situação ética</h3><div class="chart" id="cepChartEthics"></div></div>'+
+    '<div class="card"><h3>Autorizações institucionais</h3><div class="chart" id="cepChartInstitution"></div></div>'+
+    '<div class="card"><h3>Situação da execução dos projetos</h3><div class="chart" id="cepChartExecution"></div></div>'+
+    '<div class="card"><h3>Documentos por situação</h3><div class="chart" id="cepChartDocuments"></div></div>'+
+    '<div class="card"><h3>Acompanhamentos mensais registrados</h3><div class="chart" id="cepChartMonthly"></div></div>'+
+    '<div class="card"><h3>Produção científica por tipo</h3><div class="chart" id="cepChartProduction"></div></div>'+
+   '</section>'+
    '<section class="card" id="monthlyTrackingPanel" style="margin-top:18px;border:1px solid #D6E3F0">'+
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">'+
      '<div><span class="tag">ROTINA MENSAL</span><h3 style="font-size:19px;margin:9px 0 5px">Acompanhamento mensal das pesquisas</h3><p>Registre os contatos, os retornos dos pesquisadores e as mudanças de cada projeto. O histórico de cada competência será preservado.</p></div>'+
@@ -99,6 +110,30 @@
     '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
    '</section>'+
    '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3>'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div><div class="card"><h3>Documentos aguardando análise</h3>'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'<h3 style="margin-top:18px">Próximas reuniões</h3>'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div>');
+  const draw=(id,labels,values)=>{
+   const el=$('#'+id);if(!el)return;
+   if(!labels.length||!values.some(v=>v>0)){el.innerHTML='<div class="empty">Ainda não há dados suficientes para este indicador.</div>';return}
+   const max=Math.max(1,...values);
+   el.innerHTML='<div style="display:flex;align-items:flex-end;gap:10px;min-height:150px;overflow-x:auto;padding:12px 4px 4px">'+labels.map((label,i)=>'<div style="flex:1;min-width:48px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px"><strong style="font-size:12px">'+values[i]+'</strong><div title="'+esc(label)+': '+values[i]+'" style="width:min(34px,80%);height:'+Math.max(5,Math.round(values[i]/max*100))+'px;background:linear-gradient(180deg,#5B8DB8,#173D60);border-radius:6px 6px 2px 2px"></div><small style="font-size:10px;line-height:1.2;overflow-wrap:anywhere">'+esc(label)+'</small></div>').join('')+'</div>';
+  };
+  const monthLabels=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const monthCounts=monthLabels.map((_,i)=>projects.filter(p=>{const d=p.created_at||p.submitted_at;return d&&new Date(d).getMonth()===i}).length);
+  draw('cepChartMonths',monthLabels,monthCounts);
+  const topSectors=[...new Set(projects.map(p=>p.sector||p.hdh_sector).filter(Boolean))].map(v=>[v,projects.filter(p=>(p.sector||p.hdh_sector)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  draw('cepChartSectors',topSectors.map(x=>x[0]),topSectors.map(x=>x[1]));
+  draw('cepChartEthics',['Não submetido','Submetido','Em avaliação','Aprovado','Não aprovado'],[
+   projects.filter(p=>/not_submitted|não submetido/i.test(p.ethics_status||'')).length,
+   projects.filter(p=>/submitted|submetido/i.test(p.ethics_status||'')).length,
+   projects.filter(p=>/under_review|em avaliação/i.test(p.ethics_status||'')).length,
+   projects.filter(p=>/approved|aprovado/i.test(p.ethics_status||'')).length,
+   projects.filter(p=>/rejected|indeferido|não aprovado/i.test(p.ethics_status||'')).length]);
+  draw('cepChartInstitution',['Solicitada','Em análise','Aguardando ajustes','Autorizada','Indeferida'],['requested','in_analysis','adjustments','authorized','denied'].map(v=>projects.filter(p=>p.institutional_status===v).length));
+  draw('cepChartExecution',['Planejamento','Em execução','Suspensa','Concluída','Encerrada'],['draft','in_progress','suspended','completed','closed'].map(v=>projects.filter(p=>p.execution_status===v).length));
+  draw('cepChartDocuments',['Enviado','Pendente','Em análise','Aprovado','Substituído'],['submitted','pending','under_review','approved','superseded'].map(v=>docs.filter(d=>d.status===v).length));
+  const lastMonths=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);return {key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:monthLabels[d.getMonth()]+'/'+String(d.getFullYear()).slice(-2)}});
+  draw('cepChartMonthly',lastMonths.map(x=>x.label),lastMonths.map(x=>monthlyHistory.filter(row=>String(row.competence||'').slice(0,7)===x.key).length));
+  const productionTypes=[...new Set(productions.map(p=>p.production_type||p.type||p.category).filter(Boolean))].map(v=>[v,productions.filter(p=>(p.production_type||p.type||p.category)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  draw('cepChartProduction',productionTypes.map(x=>x[0]),productionTypes.map(x=>x[1]));
   window.loadMonthlyTracking=async function(){
    const comp=$('#monthlyCompetence')?.value;if(!comp)return;
    const competence=comp+'-01';
