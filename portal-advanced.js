@@ -60,7 +60,7 @@
   if(!document.getElementById('workspaceBody')){const body=document.createElement('div');body.id='workspaceBody';pages.appendChild(body)}
   return pages;
  }
- function page(id,title,html){ensureWorkspaceMount();const researcherMode=['researcher','collaborator'].includes(role());const side=$('.sidebar');if(side)side.style.display=researcherMode?'none':'';const layout=$('.admin-layout');if(layout)layout.style.gridTemplateColumns=researcherMode?'1fr':'';document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));const p=$('#workspacePages');if(p){p.style.display='block';p.classList.add('active')}$('#workspaceBody').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 class="section-title">'+(title||'Área de trabalho')+'</h2></div><div id="advMsg" class="message" aria-live="polite"></div></div>'+html;setTimeout(()=>{translateSelects($('#workspaceBody'));installSectionSearch()},0);document.querySelectorAll('[data-adv]').forEach(x=>x.classList.toggle('active',x.dataset.adv===id));const dash=$('.sidebar>button[data-tab=dashboard]');if(dash)dash.classList.toggle('active',id==='advDashboard');let t=$('#adminTitle');if(t)t.textContent=title;let sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}}
+ function page(id,title,html){ensureWorkspaceMount();const researcherMode=['researcher','collaborator'].includes(role());const side=$('.sidebar');if(side)side.style.display=researcherMode?'none':'';const layout=$('.admin-layout');if(layout)layout.style.gridTemplateColumns=researcherMode?'1fr':'';document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));const p=$('#workspacePages');if(p){p.style.display='block';p.classList.add('active')}const workspaceBody=$('#workspaceBody');if(workspaceBody){workspaceBody.replaceChildren();workspaceBody.setAttribute('aria-busy','true');workspaceBody.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 class="section-title">'+(title||'Área de trabalho')+'</h2></div><div id="advMsg" class="message" aria-live="polite"></div></div>'+html;workspaceBody.setAttribute('aria-busy','false')}setTimeout(()=>{translateSelects($('#workspaceBody'));if(id!=='advDashboard')installSectionSearch()},0);document.querySelectorAll('[data-adv]').forEach(x=>x.classList.toggle('active',x.dataset.adv===id));const dash=$('.sidebar>button[data-tab=dashboard]');if(dash)dash.classList.toggle('active',id==='advDashboard');let t=$('#adminTitle');if(t)t.textContent=title;let sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}}
  async function q(table,select='*',order='created_at'){let r=await sb.from(table).select(select).order(order,{ascending:false});if(r.error)throw r.error;return r.data||[]}
  const err=e=>'<div class="card"><strong>Não foi possível carregar esta área.</strong><p>'+esc(e.message||e)+'</p></div>';
  window.openAdvanced=async id=>{if(typeof window.closeAdminMenu==='function')window.closeAdminMenu();const researcherMode=['researcher','collaborator'].includes(role());if(researcherMode&&id!=='advResearcherPortal'){alert('Este perfil acessa apenas o ambiente do pesquisador.');return}if(id==='advPublic'&&!canManagePublic()){alert('A publicação institucional é restrita aos perfis autorizados.');return}if(!staff()&&!researcherMode){alert('Acesso restrito.');return}shell();try{
@@ -78,15 +78,15 @@
  }catch(e){const body=$('#workspaceBody');if(body)body.innerHTML=err(e);else console.error('Falha ao montar painel gerencial:',e)}};
  async function dashboard(){
   page('advDashboard','Painel gerencial');
-  const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_monthly_research_tracking','cep_project_closures','cep_meetings','cep_productions'];
-  const vals=await Promise.all(names.map(async t=>{try{const r=await sb.from(t).select('id',{count:'exact',head:true});if(r.error){console.warn('Indicador indisponível em '+t,r.error.message);return null}return r.count||0}catch(e){console.warn('Indicador indisponível em '+t,e);return null}}));
+  const safeQ=async(table,select='*',order='created_at')=>{try{return await q(table,select,order)}catch(e){console.warn('Dados do painel indisponíveis em '+table,e);return []}};
+  const [projects,researchers,docs,reviews,updates,monthlyHistory,closures,meet,productions]=await Promise.all([safeQ('cep_research_projects','*','created_at'),safeQ('cep_researchers','*','created_at'),safeQ('cep_project_documents','*','uploaded_at'),safeQ('cep_document_reviews','*','created_at'),safeQ('cep_project_updates','*','created_at'),safeQ('cep_monthly_research_tracking','*','competence'),safeQ('cep_project_closures','*','created_at'),safeQ('cep_meetings','*','starts_at'),safeQ('cep_productions','*','created_at')]);
   const labels=['Pesquisas cadastradas','Pesquisadores','Documentos enviados','Itens de análise documental','Atualizações de pesquisa','Registros mensais','Solicitações de encerramento','Reuniões registradas','Produções científicas'];
-  const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 style="font-size:28px;margin:8px 0">'+vals[i]+'</h2></div>').join('');
-  const safeQ=async(table,select,order)=>{try{return await q(table,select,order)}catch(e){console.warn('Dados do painel indisponíveis em '+table,e);return []}};
-  const [projects,docs,meet,monthlyHistory,productions]=await Promise.all([safeQ('cep_research_projects','*','updated_at'),safeQ('cep_project_documents','id,project_id,title,document_type,status,uploaded_at'),safeQ('cep_meetings','id,title,starts_at,status','starts_at'),safeQ('cep_monthly_research_tracking','*','competence'),safeQ('cep_productions','*','created_at')]);
+  const collections=[projects,researchers,docs,reviews,updates,monthlyHistory,closures,meet,productions];
+  const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 data-dashboard-count="'+i+'" style="font-size:28px;margin:8px 0">'+collections[i].length+'</h2></div>').join('');
   const now=new Date(), monthValue=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   $('#workspaceBody').insertAdjacentHTML('beforeend',
-   '<div class="grid grid-4">'+cards+'</div>'+
+   '<section class="card" id="dashboardDateFilter" style="margin-bottom:16px"><div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap"><div style="min-width:190px;flex:1"><label class="field" style="margin:0">Data inicial<input id="dashboardDateStart" type="date"></label></div><div style="min-width:190px;flex:1"><label class="field" style="margin:0">Data final<input id="dashboardDateEnd" type="date"></label></div><button type="button" class="btn btn-primary btn-small" id="dashboardDateApply">Aplicar período</button><button type="button" class="btn btn-outline btn-small" id="dashboardDateClear">Limpar filtro</button></div><p id="dashboardDateMessage" style="margin:9px 0 0;color:#718296;font-size:12px">Sem período selecionado: exibindo todos os registros disponíveis.</p></section>'+
+   '<div class="grid grid-4" id="dashboardMetricCards">'+cards+'</div>'+
    '<section class="grid grid-2" style="margin-top:16px">'+
     '<div class="card"><h3>Pesquisas cadastradas por mês</h3><div class="chart" id="cepChartMonths"></div></div>'+
     '<div class="card"><h3>Pesquisas por setor</h3><div class="chart" id="cepChartSectors"></div></div>'+
@@ -146,6 +146,32 @@
    el.innerHTML='<div style="display:flex;align-items:flex-end;gap:10px;min-height:150px;overflow-x:auto;padding:12px 4px 4px">'+labels.map((label,i)=>'<div style="flex:1;min-width:48px;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px"><strong style="font-size:12px">'+values[i]+'</strong><div title="'+esc(label)+': '+values[i]+'" style="width:min(34px,80%);height:'+Math.max(5,Math.round(values[i]/max*100))+'px;background:linear-gradient(180deg,#5B8DB8,#173D60);border-radius:6px 6px 2px 2px"></div><small style="font-size:10px;line-height:1.2;overflow-wrap:anywhere">'+esc(label)+'</small></div>').join('')+'</div>';
   };
   const monthLabels=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const dateOf=(row,fields)=>{for(const field of fields){if(row&&row[field])return new Date(row[field])}return null};
+  const dateFields=[['created_at','submitted_at'],['created_at'],['uploaded_at','created_at'],['reviewed_at','created_at'],['created_at','updated_at'],['competence'],['created_at','requested_at'],['starts_at'],['created_at','published_at']];
+  const allCollections=[projects,researchers,docs,reviews,updates,monthlyHistory,closures,meet,productions];
+  let filteredCollections=allCollections;
+  const applyDashboardDateFilter=()=>{
+   const startValue=$('#dashboardDateStart')?.value||'',endValue=$('#dashboardDateEnd')?.value||'';
+   const msg=$('#dashboardDateMessage');
+   if(startValue&&endValue&&startValue>endValue){if(msg)msg.textContent='A data inicial não pode ser posterior à data final.';return}
+   const start=startValue?new Date(startValue+'T00:00:00'):null,end=endValue?new Date(endValue+'T23:59:59.999'):null;
+   filteredCollections=allCollections.map((rows,index)=>rows.filter(row=>{const date=dateOf(row,dateFields[index]);if(!date||Number.isNaN(date.getTime()))return !start&&!end;return (!start||date>=start)&&(!end||date<=end)}));
+   document.querySelectorAll('[data-dashboard-count]').forEach(el=>{el.textContent=filteredCollections[Number(el.dataset.dashboardCount)]?.length??0});
+   if(msg)msg.textContent=start||end?'Exibindo registros do período selecionado.':'Sem período selecionado: exibindo todos os registros disponíveis.';
+   const [fp,fr,fd,frev,fu,fm,fc,fmeet,fprod]=filteredCollections;
+   const monthCounts=monthLabels.map((_,i)=>fp.filter(p=>{const date=dateOf(p,['created_at','submitted_at']);return date&&date.getMonth()===i}).length);
+   draw('cepChartMonths',monthLabels,monthCounts);
+   const top=[...new Set(fp.map(p=>p.sector||p.hdh_sector).filter(Boolean))].map(v=>[v,fp.filter(p=>(p.sector||p.hdh_sector)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+   draw('cepChartSectors',top.map(x=>x[0]),top.map(x=>x[1]));
+   draw('cepChartEthics',['Não submetido','Submetido','Em avaliação','Aprovado','Não aprovado'],[fp.filter(p=>/not_submitted|não submetido/i.test(p.ethics_status||'')).length,fp.filter(p=>/submitted|submetido/i.test(p.ethics_status||'')).length,fp.filter(p=>/under_review|em avaliação/i.test(p.ethics_status||'')).length,fp.filter(p=>/approved|aprovado/i.test(p.ethics_status||'')).length,fp.filter(p=>/rejected|indeferido|não aprovado/i.test(p.ethics_status||'')).length]);
+   draw('cepChartInstitution',['Solicitada','Em análise','Aguardando ajustes','Autorizada','Indeferida'],['requested','in_analysis','adjustments','authorized','denied'].map(v=>fp.filter(p=>p.institutional_status===v).length));
+   draw('cepChartExecution',['Planejamento','Em execução','Suspensa','Concluída','Encerrada'],['draft','in_progress','suspended','completed','closed'].map(v=>fp.filter(p=>p.execution_status===v).length));
+   draw('cepChartDocuments',['Enviado','Pendente','Em análise','Aprovado','Substituído'],['submitted','pending','under_review','approved','superseded'].map(v=>fd.filter(x=>x.status===v).length));
+   const monthlyByPeriod=lastMonths.map(x=>fm.filter(row=>String(row.competence||'').slice(0,7)===x.key).length);
+   draw('cepChartMonthly',lastMonths.map(x=>x.label),monthlyByPeriod);
+   const types=[...new Set(fprod.map(p=>p.production_type||p.type||p.category).filter(Boolean))].map(v=>[v,fprod.filter(p=>(p.production_type||p.type||p.category)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+   draw('cepChartProduction',types.map(x=>x[0]),types.map(x=>x[1]));
+  };
   const monthCounts=monthLabels.map((_,i)=>projects.filter(p=>{const d=p.created_at||p.submitted_at;return d&&new Date(d).getMonth()===i}).length);
   draw('cepChartMonths',monthLabels,monthCounts);
   const topSectors=[...new Set(projects.map(p=>p.sector||p.hdh_sector).filter(Boolean))].map(v=>[v,projects.filter(p=>(p.sector||p.hdh_sector)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -163,6 +189,8 @@
   draw('cepChartMonthly',lastMonths.map(x=>x.label),lastMonths.map(x=>monthlyHistory.filter(row=>String(row.competence||'').slice(0,7)===x.key).length));
   const productionTypes=[...new Set(productions.map(p=>p.production_type||p.type||p.category).filter(Boolean))].map(v=>[v,productions.filter(p=>(p.production_type||p.type||p.category)===v).length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
   draw('cepChartProduction',productionTypes.map(x=>x[0]),productionTypes.map(x=>x[1]));
+  $('#dashboardDateApply')?.addEventListener('click',applyDashboardDateFilter);
+  $('#dashboardDateClear')?.addEventListener('click',()=>{$('#dashboardDateStart').value='';$('#dashboardDateEnd').value='';applyDashboardDateFilter()});
   window.loadMonthlyTracking=async function(){
    const comp=$('#monthlyCompetence')?.value;if(!comp)return;
    const competence=comp+'-01';
