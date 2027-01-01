@@ -110,12 +110,13 @@
     '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
    '</section>'+
    '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3>'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div><div class="card"><h3>Documentos aguardando análise</h3>'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'<h3 style="margin-top:18px">Próximas reuniões</h3>'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div>');
-     const monthlyPanel=$('#monthlyTrackingPanel');
-   if(monthlyPanel&&!monthlyPanel.dataset.handlersBound){
-    monthlyPanel.dataset.handlersBound='1';
-    monthlyPanel.addEventListener('click',async event=>{
-     const action=event.target.closest('[data-monthly-action]');
-     const record=event.target.closest('[data-monthly-record]');
+     if(!window.__cepMonthlyHandlersBound){
+    window.__cepMonthlyHandlersBound=true;
+    document.addEventListener('click',async event=>{
+     const target=event.target instanceof Element?event.target:null;
+     if(!target)return;
+     const action=target.closest('[data-monthly-action]');
+     const record=target.closest('[data-monthly-record]');
      if(!action&&!record)return;
      event.preventDefault();
      const message=$('#monthlyMessage');if(message)message.textContent='';
@@ -130,14 +131,15 @@
       if(message){message.textContent='Não foi possível concluir a ação: '+(error?.message||String(error));message.style.color='#b42318'}
       else note('Não foi possível concluir a ação: '+(error?.message||String(error)),true);
      }
-    });
-    monthlyPanel.addEventListener('change',async event=>{
-     if(event.target.matches('[data-monthly-change="competence"]')){
+    },true);
+    document.addEventListener('change',async event=>{
+     const target=event.target instanceof Element?event.target:null;
+     if(target?.matches('[data-monthly-change="competence"]')){
       try{await window.loadMonthlyTracking()}catch(error){const message=$('#monthlyMessage');if(message){message.textContent='Falha ao carregar a competência: '+(error?.message||String(error));message.style.color='#b42318'}}
      }
-    });
+    },true);
    }
-const draw=(id,labels,values)=>{
+  const draw=(id,labels,values)=>{
    const el=$('#'+id);if(!el)return;
    if(!labels.length||!values.some(v=>v>0)){el.innerHTML='<div class="empty">Ainda não há dados suficientes para este indicador.</div>';return}
    const max=Math.max(1,...values);
