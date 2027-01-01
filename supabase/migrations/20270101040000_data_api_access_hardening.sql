@@ -32,3 +32,21 @@ create or replace function public.cep_is_staff()
 returns boolean language sql stable
 set search_path = ''
 as $$ select public.cep_current_role() in ('admin','coordination','secretary','member','rapporteur','manager') $$;
+
+create or replace function public.cep_log_row_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare old_json jsonb; new_json jsonb; rid text;
+begin
+ if tg_op in ('UPDATE','DELETE') then old_json:=to_jsonb(old); end if;
+ if tg_op in ('INSERT','UPDATE') then new_json:=to_jsonb(new); end if;
+ rid:=coalesce(new_json->>'id',old_json->>'id',new_json->>'protocol',old_json->>'protocol');
+ insert into public.cep_audit_log(actor_id,action,table_name,record_id,before_data,after_data)
+ values(auth.uid(),lower(tg_op),tg_table_name,rid,old_json,new_json);
+ if tg_op='DELETE' then return old; else return new; end if;
+end;
+$$;
+revoke execute on function public.cep_log_row_change() from public, anon, authenticated;
