@@ -12,13 +12,13 @@
   pending:'Pendente',ok:'Conforme',correction_required:'Necessita de ajuste',missing:'Ausente',not_applicable:'Não se aplica',
   requested:'Solicitada',in_analysis:'Em análise',adjustments:'Aguardando ajustes',authorized:'Autorizada',denied:'Indeferida',
   progress_report:'Relatório parcial',amendment:'Emenda / alteração',incident:'Intercorrência',extension:'Prorrogação',suspension:'Suspensão',resumption:'Retomada',deviation:'Desvio de protocolo',other:'Outro',
-  submitted:'Enviada',accepted:'Aceito',rejected:'Rejeitado',superseded:'Substituído',ended:'Encerrado',closed:'Encerrada',completed:'Concluída',
+  submitted:'Enviada',accepted:'Aceito',rejected:'Rejeitado',deferred:'Adiado',return_for_adjustments:'Diligência / ajustes',present:'Presente',absent:'Ausente',excused:'Justificada',superseded:'Substituído',ended:'Encerrado',closed:'Encerrada',completed:'Concluída',
   private:'Restrita',public_summary:'Resumo público autorizado',document:'Documento / orientação / comunicado',event:'Evento científico',production:'Produção científica',
   true:'Sim',false:'Não'
  };
  const roleLabels={admin:'Administrador',coordination:'Coordenação',secretary:'Secretaria',member:'Membro',rapporteur:'Relator(a)',manager:'Gestor(a)',researcher:'Pesquisador(a)',collaborator:'Colaborador(a)'};
  function translateSelects(root=document){
-  root.querySelectorAll('select option').forEach(o=>{const key=String(o.value||'').trim().toLowerCase();if(optionLabels[key])o.textContent=optionLabels[key];});
+  root.querySelectorAll('select option').forEach(o=>{const key=String(o.value||'').trim().toLowerCase();if(optionLabels[key]&&o.textContent!==optionLabels[key])o.textContent=optionLabels[key];});
  }
  function installSectionSearch(){
   const body=$('#workspaceBody');if(!body||body.querySelector('#sectionSearchWrap'))return;
