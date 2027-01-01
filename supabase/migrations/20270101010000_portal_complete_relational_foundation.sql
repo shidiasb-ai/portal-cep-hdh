@@ -67,9 +67,6 @@ create table if not exists public.cep_project_team (
 );
 create index if not exists cep_project_team_project_idx on public.cep_project_team(project_id);
 
-alter table public.cep_research_projects
- add constraint cep_projects_line_fk foreign key(research_line_id) references public.cep_research_lines(id) deferrable initially deferred;
-
 create table if not exists public.cep_research_lines (
  id uuid primary key default gen_random_uuid(),
  name text not null unique,
