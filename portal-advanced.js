@@ -21,7 +21,7 @@
   if(!root)return;root.querySelectorAll('select option').forEach(o=>{const key=String(o.value||'').trim().toLowerCase();const label=optionLabels[key]||(o.textContent.trim().toLowerCase()==='undefined'?'—':null);if(label&&o.textContent!==label)o.textContent=label;});
  }
  function cleanUndefined(root=document){
-  if(!root)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){if(/\\bundefined\\b/i.test(node.nodeValue)){node.nodeValue=node.nodeValue.replace(/\\bundefined\\b/gi,'').replace(/\\s*[·|–—-]\\s*(?=[·|–—-]|$)/g,' ').replace(/\\s{2,}/g,' ').trim();if(!node.nodeValue)node.nodeValue='—';}}
+  if(!root)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){if(node.parentElement?.closest('script,style'))continue;if(/\bundefined\b/i.test(node.nodeValue)){node.nodeValue=node.nodeValue.replace(/\bundefined\b/gi,'').replace(/\s*[·|–—-]\s*(?=[·|–—-]|$)/g,' ').replace(/\s{2,}/g,' ').trim();if(!node.nodeValue)node.nodeValue='—';}}
  }
  function installSectionSearch(){
   const body=$('#workspaceBody');if(!body||body.querySelector('#sectionSearchWrap'))return;
@@ -255,5 +255,5 @@
 
  const orig=window.openWorkspace;
  window.openWorkspace=function(id){if(['researcher','collaborator'].includes(role()))return window.openAdvanced('advResearcherPortal');if(id&&id.startsWith('adv'))return window.openAdvanced(id);return orig?.(id)};
- document.addEventListener('DOMContentLoaded',()=>{shell();publicLoad('inicio');if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(()=>{const side=$('.sidebar');const wasOpen=side?.classList.contains('open');shell();if(side&&wasOpen&&!side.classList.contains('open'))side.classList.add('open')}).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',()=>{shell();publicLoad('inicio');cleanUndefined(document.body);translateSelects(document.body);if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(()=>{shell();cleanUndefined(document.body);translateSelects(document.body)}).observe(document.body,{childList:true,subtree:true});
 })();
