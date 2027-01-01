@@ -300,11 +300,9 @@
     const payload={contact_status:contact,contacted_at:contactDate?new Date(contactDate+'T12:00:00').toISOString():contact==='contacted'||contact==='responded'?today:r.contacted_at,response_at:responseDate?new Date(responseDate+'T12:00:00').toISOString():contact==='responded'?today:null,no_change:$('#mt_noChange').checked,ethics_status:$('#mt_ethics').value,institutional_status:$('#mt_institution').value,execution_status:$('#mt_execution').value,monthly_activities:$('#mt_activities').value,timeline_update:$('#mt_timeline').value,ethics_update:$('#mt_ethicsUpdate').value,institutional_update:$('#mt_instUpdate').value,scientific_production:$('#mt_production').value,issues:$('#mt_issues').value,next_steps:$('#mt_next').value,notes:$('#mt_notes').value,updated_by:currentAdmin.id,updated_at:today};
     const saved=await sb.from('cep_monthly_research_tracking').update(payload).eq('id',id).select().single();
     if(saved.error){note('Não foi possível salvar a atualização: '+saved.error.message,true);return}
-    if(contact==='responded'){
-     const patch=await sb.from('cep_research_projects').update({ethics_status:payload.ethics_status,institutional_status:payload.institutional_status,execution_status:payload.execution_status,updated_at:today}).eq('id',r.project_id);
-     if(patch.error){note('Atualização mensal salva, mas não foi possível atualizar a situação atual da ficha: '+patch.error.message,true);await loadMonthlyTracking();return}
-    }
-    note('Atualização mensal salva. O histórico da competência foi preservado.');
+    const patch=await sb.from('cep_research_projects').update({ethics_status:payload.ethics_status,institutional_status:payload.institutional_status,execution_status:payload.execution_status,updated_at:today}).eq('id',r.project_id);
+    if(patch.error){note('Atualização mensal salva, mas não foi possível atualizar a situação atual da ficha: '+patch.error.message,true);await loadMonthlyTracking();return}
+    note('Atualização mensal salva. A ficha atual da pesquisa foi sincronizada e o histórico da competência foi preservado.');
     await loadMonthlyTracking();
    };
    $('#monthlyEntry').scrollIntoView({behavior:'smooth',block:'nearest'});
