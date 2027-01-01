@@ -379,7 +379,7 @@ create policy cep_projects_staff_all on public.cep_research_projects for all to 
  using(public.cep_is_staff()) with check(public.cep_is_staff());
 drop policy if exists cep_projects_owner_read on public.cep_research_projects;
 create policy cep_projects_owner_read on public.cep_research_projects for select to authenticated
- using(owner_user_id=auth.uid() or exists(select 1 from public.cep_project_team tm join public.cep_researchers r on r.id=tm.researcher_id where tm.project_id=id and r.email=(auth.jwt()->>'email') and tm.status='active'));
+ using(owner_user_id=auth.uid() or exists(select 1 from public.cep_project_team tm join public.cep_researchers r on r.id=tm.researcher_id where tm.project_id=cep_research_projects.id and r.email=(auth.jwt()->>'email') and tm.status='active'));
 
 do $$ declare t text; begin
  foreach t in array array[
