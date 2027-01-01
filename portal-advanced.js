@@ -100,9 +100,9 @@
    '<section class="card" id="monthlyTrackingPanel" style="margin-top:18px;border:1px solid #D6E3F0">'+
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">'+
      '<div><span class="tag">ROTINA MENSAL</span><h3 style="font-size:19px;margin:9px 0 5px">Acompanhamento mensal das pesquisas</h3><p>Registre os contatos, os retornos dos pesquisadores e as mudanças de cada projeto. O histórico de cada competência será preservado.</p></div>'+
-     '<label class="field" style="min-width:175px;margin:0">Competência<input id="monthlyCompetence" type="month" value="'+monthValue+'" onchange="loadMonthlyTracking()"></label>'+
+     '<label class="field" style="min-width:175px;margin:0">Competência<input id="monthlyCompetence" type="month" value="'+monthValue+'" data-monthly-change="competence"></label>'+
     '</div>'+
-    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:15px 0"><button class="btn btn-primary btn-small" id="monthlyPrepare" onclick="prepareMonthlyTracking()">Preparar lista do mês</button><button class="btn btn-outline btn-small" onclick="loadMonthlyTracking()">Atualizar painel</button><span id="monthlyCycleState" class="tag">Competência ainda não preparada</span></div>'+
+    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:15px 0"><button class="btn btn-primary btn-small" id="monthlyPrepare" data-monthly-action="prepare">Preparar lista do mês</button><button class="btn btn-outline btn-small" data-monthly-action="refresh">Atualizar painel</button><span id="monthlyCycleState" class="tag">Competência ainda não preparada</span></div>'+
     '<div id="monthlySummary" class="grid grid-4" style="margin:12px 0"></div>'+
     '<div id="monthlyEntry" style="margin:12px 0"></div>'+
     '<div id="monthlyList"><div class="notice">Selecione a competência e prepare a lista para iniciar a coleta mensal.</div></div>'+
@@ -110,7 +110,34 @@
     '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
    '</section>'+
    '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3>'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div><div class="card"><h3>Documentos aguardando análise</h3>'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'<h3 style="margin-top:18px">Próximas reuniões</h3>'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div>');
-  const draw=(id,labels,values)=>{
+     const monthlyPanel=$('#monthlyTrackingPanel');
+   if(monthlyPanel&&!monthlyPanel.dataset.handlersBound){
+    monthlyPanel.dataset.handlersBound='1';
+    monthlyPanel.addEventListener('click',async event=>{
+     const action=event.target.closest('[data-monthly-action]');
+     const record=event.target.closest('[data-monthly-record]');
+     if(!action&&!record)return;
+     event.preventDefault();
+     const message=$('#monthlyMessage');if(message)message.textContent='';
+     try{
+      if(record)window.openMonthlyEntry(record.dataset.monthlyRecord);
+      else if(action.dataset.monthlyAction==='prepare')await window.prepareMonthlyTracking();
+      else if(action.dataset.monthlyAction==='refresh')await window.loadMonthlyTracking();
+      else if(action.dataset.monthlyAction==='close')await window.closeMonthlyCycle();
+      else if(action.dataset.monthlyAction==='reopen')await window.reopenMonthlyCycle();
+     }catch(error){
+      console.error('Falha na rotina de acompanhamento mensal:',error);
+      if(message){message.textContent='Não foi possível concluir a ação: '+(error?.message||String(error));message.style.color='#b42318'}
+      else note('Não foi possível concluir a ação: '+(error?.message||String(error)),true);
+     }
+    });
+    monthlyPanel.addEventListener('change',async event=>{
+     if(event.target.matches('[data-monthly-change="competence"]')){
+      try{await window.loadMonthlyTracking()}catch(error){const message=$('#monthlyMessage');if(message){message.textContent='Falha ao carregar a competência: '+(error?.message||String(error));message.style.color='#b42318'}}
+     }
+    });
+   }
+const draw=(id,labels,values)=>{
    const el=$('#'+id);if(!el)return;
    if(!labels.length||!values.some(v=>v>0)){el.innerHTML='<div class="empty">Ainda não há dados suficientes para este indicador.</div>';return}
    const max=Math.max(1,...values);
@@ -167,14 +194,14 @@
     const statusLabel={pending:'Aguardando contato',contacted:'Contato realizado',responded:'Retorno recebido',no_response:'Sem resposta'};
     const dateLabel=v=>v?new Date(v).toLocaleDateString('pt-BR'):'—';
     $('#monthlyList').innerHTML='<div class="table-wrap"><table style="min-width:900px"><thead><tr><th>Pesquisa / protocolo</th><th>Pesquisador responsável</th><th>Retorno</th><th>Ética externa</th><th>Autorização HDH</th><th>Execução</th><th>Atualização</th><th>Ação</th></tr></thead><tbody>'+
-     records.map(x=>'<tr><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(({not_applicable:'Não se aplica',not_submitted:'Ainda não submetido',submitted:'Submetido',under_review:'Em avaliação',approved:'Aprovado',rejected:'Não aprovado',adjustments:'Aguardando ajustes'})[x.ethics_status]||x.ethics_status||'—')+'</td><td>'+esc(({not_requested:'Não solicitada',requested:'Solicitada',in_analysis:'Em análise',adjustments:'Aguardando ajustes',authorized:'Autorizada',denied:'Indeferida'})[x.institutional_status]||x.institutional_status||'—')+'</td><td>'+esc(({draft:'Planejamento',in_progress:'Em execução',active:'Em execução',suspended:'Suspensa',completed:'Concluída',closed:'Encerrada'})[x.execution_status]||x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" onclick="openMonthlyEntry('+JSON.stringify(x.id)+')" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
+     records.map(x=>'<tr><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(({not_applicable:'Não se aplica',not_submitted:'Ainda não submetido',submitted:'Submetido',under_review:'Em avaliação',approved:'Aprovado',rejected:'Não aprovado',adjustments:'Aguardando ajustes'})[x.ethics_status]||x.ethics_status||'—')+'</td><td>'+esc(({not_requested:'Não solicitada',requested:'Solicitada',in_analysis:'Em análise',adjustments:'Aguardando ajustes',authorized:'Autorizada',denied:'Indeferida'})[x.institutional_status]||x.institutional_status||'—')+'</td><td>'+esc(({draft:'Planejamento',in_progress:'Em execução',active:'Em execução',suspended:'Suspensa',completed:'Concluída',closed:'Encerrada'})[x.execution_status]||x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" data-monthly-record="'+esc(x.id)+'" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
     '</tbody></table></div>';
    }
    const actions=$('#monthlyCycleActions');
    if(actions){
     if(!records.length)actions.innerHTML='';
-    else if(closed)actions.innerHTML='<button class="btn btn-outline btn-small" onclick="reopenMonthlyCycle()">Reabrir competência</button>';
-    else actions.innerHTML='<button class="btn btn-primary btn-small" onclick="closeMonthlyCycle()">Conferir e fechar competência</button><span class="section-subtitle" style="margin:0;align-self:center">O fechamento exige que todos os projetos tenham retorno registrado ou tentativa sem resposta.</span>';
+    else if(closed)actions.innerHTML='<button class="btn btn-outline btn-small" data-monthly-action="reopen">Reabrir competência</button>';
+    else actions.innerHTML='<button class="btn btn-primary btn-small" data-monthly-action="close">Conferir e fechar competência</button><span class="section-subtitle" style="margin:0;align-self:center">O fechamento exige que todos os projetos tenham retorno registrado ou tentativa sem resposta.</span>';
    }
    window._monthlyRecords=records;
    window._monthlyProjects=allProjects;
