@@ -51,7 +51,16 @@
   }
   ['advUsers','advMessages'].forEach(id=>{const el=$('#advNav [data-adv="'+id+'"]');if(el)el.style.display=admin()?'block':'none'});const pub=$('#advNav [data-adv="advPublic"]');if(pub)pub.style.display=canManagePublic()?'block':'none';
  };
- function page(id,title,html){const researcherMode=['researcher','collaborator'].includes(role());const side=$('.sidebar');if(side)side.style.display=researcherMode?'none':'';const layout=$('.admin-layout');if(layout)layout.style.gridTemplateColumns=researcherMode?'1fr':'';document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));const p=$('#workspacePages');if(p){p.style.display='block';p.classList.add('active')}$('#workspaceBody').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 class="section-title">'+(title||'Área de trabalho')+'</h2></div><div id="advMsg" class="message" aria-live="polite"></div></div>'+html;setTimeout(()=>{translateSelects($('#workspaceBody'));installSectionSearch()},0);document.querySelectorAll('[data-adv]').forEach(x=>x.classList.toggle('active',x.dataset.adv===id));const dash=$('.sidebar>button[data-tab=dashboard]');if(dash)dash.classList.toggle('active',id==='advDashboard');let t=$('#adminTitle');if(t)t.textContent=title;let sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}}
+ function ensureWorkspaceMount(){
+  let host=$('.admin-main');
+  if(!host)host=$('#admin');
+  if(!host)return null;
+  let pages=$('#workspacePages');
+  if(!pages){pages=document.createElement('div');pages.id='workspacePages';pages.className='admin-content';pages.style.display='none';const body=document.createElement('div');body.id='workspaceBody';pages.appendChild(body);host.appendChild(pages)}
+  if(!document.getElementById('workspaceBody')){const body=document.createElement('div');body.id='workspaceBody';pages.appendChild(body)}
+  return pages;
+ }
+ function page(id,title,html){ensureWorkspaceMount();const researcherMode=['researcher','collaborator'].includes(role());const side=$('.sidebar');if(side)side.style.display=researcherMode?'none':'';const layout=$('.admin-layout');if(layout)layout.style.gridTemplateColumns=researcherMode?'1fr':'';document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));const p=$('#workspacePages');if(p){p.style.display='block';p.classList.add('active')}$('#workspaceBody').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 class="section-title">'+(title||'Área de trabalho')+'</h2></div><div id="advMsg" class="message" aria-live="polite"></div></div>'+html;setTimeout(()=>{translateSelects($('#workspaceBody'));installSectionSearch()},0);document.querySelectorAll('[data-adv]').forEach(x=>x.classList.toggle('active',x.dataset.adv===id));const dash=$('.sidebar>button[data-tab=dashboard]');if(dash)dash.classList.toggle('active',id==='advDashboard');let t=$('#adminTitle');if(t)t.textContent=title;let sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}}
  async function q(table,select='*',order='created_at'){let r=await sb.from(table).select(select).order(order,{ascending:false});if(r.error)throw r.error;return r.data||[]}
  const err=e=>'<div class="card"><strong>Não foi possível carregar esta área.</strong><p>'+esc(e.message||e)+'</p></div>';
  window.openAdvanced=async id=>{if(typeof window.closeAdminMenu==='function')window.closeAdminMenu();const researcherMode=['researcher','collaborator'].includes(role());if(researcherMode&&id!=='advResearcherPortal'){alert('Este perfil acessa apenas o ambiente do pesquisador.');return}if(id==='advPublic'&&!canManagePublic()){alert('A publicação institucional é restrita aos perfis autorizados.');return}if(!staff()&&!researcherMode){alert('Acesso restrito.');return}shell();try{
@@ -66,7 +75,7 @@
   if(id==='advUsers')return users();
   if(id==='advNotifications')return notifications();
   if(id==='advMessages')return messages();
- }catch(e){$('#workspaceBody').innerHTML=err(e)}};
+ }catch(e){const body=$('#workspaceBody');if(body)body.innerHTML=err(e);else console.error('Falha ao montar painel gerencial:',e)}};
  async function dashboard(){
   page('advDashboard','Painel gerencial');
   const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_monthly_research_tracking','cep_project_closures','cep_meetings','cep_productions'];
