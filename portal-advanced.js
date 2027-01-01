@@ -105,6 +105,7 @@
     '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:15px 0"><button class="btn btn-primary btn-small" id="monthlyPrepare" data-monthly-action="prepare">Preparar lista do mês</button><button class="btn btn-outline btn-small" data-monthly-action="refresh">Atualizar painel</button><span id="monthlyCycleState" class="tag">Competência ainda não preparada</span></div>'+
     '<div id="monthlySummary" class="grid grid-4" style="margin:12px 0"></div>'+
     '<div id="monthlyEntry" style="margin:12px 0"></div>'+
+    '<div id="monthlySearchPanel" style="margin:14px 0;padding:14px;border:1px solid #DCE6EF;border-radius:12px;background:#FAFCFE"><div style="font-weight:700;margin-bottom:8px">Busca de pesquisas</div><input id="monthlySearchInput" type="search" placeholder="Buscar por código, protocolo, título, pesquisador ou qualquer informação..." autocomplete="off" style="width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #C9D5E2;border-radius:8px"><div id="monthlySearchCount" style="font-size:12px;color:#718296;margin-top:7px" aria-live="polite">A busca considera todos os dados dos registros desta competência.</div></div>'+
     '<div id="monthlyList"><div class="notice">Selecione a competência e prepare a lista para iniciar a coleta mensal.</div></div>'+
     '<div id="monthlyCycleActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>'+
     '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
@@ -137,6 +138,16 @@
      if(target?.matches('[data-monthly-change="competence"]')){
       try{await window.loadMonthlyTracking()}catch(error){const message=$('#monthlyMessage');if(message){message.textContent='Falha ao carregar a competência: '+(error?.message||String(error));message.style.color='#b42318'}}
      }
+    },true);
+    document.addEventListener('input',event=>{
+     const target=event.target instanceof Element?event.target:null;
+     if(!target||target.id!=='monthlySearchInput')return;
+     const term=target.value.trim().toLocaleLowerCase('pt-BR');
+     const rows=[...document.querySelectorAll('#monthlyList tbody tr[data-monthly-search]')];
+     let shown=0;
+     rows.forEach(row=>{const match=!term||row.dataset.monthlySearch.toLocaleLowerCase('pt-BR').includes(term);row.hidden=!match;if(match)shown++});
+     const count=$('#monthlySearchCount');
+     if(count)count.textContent=term?(shown+' de '+rows.length+' pesquisa(s) encontrada(s).'):'A busca considera todos os dados dos registros desta competência.';
     },true);
    }
   const draw=(id,labels,values)=>{
@@ -227,7 +238,7 @@
     const statusLabel={pending:'Aguardando contato',contacted:'Contato realizado',responded:'Retorno recebido',no_response:'Sem resposta'};
     const dateLabel=v=>v?new Date(v).toLocaleDateString('pt-BR'):'—';
     $('#monthlyList').innerHTML='<div class="table-wrap"><table style="min-width:900px"><thead><tr><th>Pesquisa / protocolo</th><th>Pesquisador responsável</th><th>Retorno</th><th>Ética externa</th><th>Autorização HDH</th><th>Execução</th><th>Atualização</th><th>Ação</th></tr></thead><tbody>'+
-     records.map(x=>'<tr><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(({not_applicable:'Não se aplica',not_submitted:'Ainda não submetido',submitted:'Submetido',under_review:'Em avaliação',approved:'Aprovado',rejected:'Não aprovado',adjustments:'Aguardando ajustes'})[x.ethics_status]||x.ethics_status||'—')+'</td><td>'+esc(({not_requested:'Não solicitada',requested:'Solicitada',in_analysis:'Em análise',adjustments:'Aguardando ajustes',authorized:'Autorizada',denied:'Indeferida'})[x.institutional_status]||x.institutional_status||'—')+'</td><td>'+esc(({draft:'Planejamento',in_progress:'Em execução',active:'Em execução',suspended:'Suspensa',completed:'Concluída',closed:'Encerrada'})[x.execution_status]||x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" data-monthly-record="'+esc(x.id)+'" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
+     records.map(x=>'<tr data-monthly-search="'+esc(Object.entries(x).map(([k,v])=>k+' '+(v??'')).join(' '))+'"><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(({not_applicable:'Não se aplica',not_submitted:'Ainda não submetido',submitted:'Submetido',under_review:'Em avaliação',approved:'Aprovado',rejected:'Não aprovado',adjustments:'Aguardando ajustes'})[x.ethics_status]||x.ethics_status||'—')+'</td><td>'+esc(({not_requested:'Não solicitada',requested:'Solicitada',in_analysis:'Em análise',adjustments:'Aguardando ajustes',authorized:'Autorizada',denied:'Indeferida'})[x.institutional_status]||x.institutional_status||'—')+'</td><td>'+esc(({draft:'Planejamento',in_progress:'Em execução',active:'Em execução',suspended:'Suspensa',completed:'Concluída',closed:'Encerrada'})[x.execution_status]||x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" data-monthly-record="'+esc(x.id)+'" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
     '</tbody></table></div>';
    }
    const actions=$('#monthlyCycleActions');
