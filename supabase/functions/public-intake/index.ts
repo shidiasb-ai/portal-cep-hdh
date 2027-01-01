@@ -60,7 +60,23 @@ Deno.serve(async (req: Request) => {
       if (!protocol || protocol.length > 80 || !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email)) return json({ error: "Informe um protocolo e e-mail válidos." }, 400);
       const { data, error } = await admin.from("cep_submissions").select("protocol,status,created_at").eq("protocol", protocol).eq("researcher_email", email).maybeSingle();
       if (error) return json({ error: "Não foi possível consultar o protocolo." }, 503);
-      return json({ record: data || null });
+      if (!data) return json({ record: null });
+      // A ficha administrativa do projeto é a fonte atual para tramitação ética,
+      // autorização institucional e execução. O status da submissão permanece como
+      // fallback para solicitações ainda não convertidas em projeto cadastrado.
+      const { data: project, error: projectError } = await admin.from("cep_research_projects")
+        .select("protocol,title,ethics_status,institutional_status,execution_status,updated_at")
+        .eq("protocol", protocol).maybeSingle();
+      if (projectError) return json({ error: "Não foi possível consultar a situação atual da pesquisa." }, 503);
+      return json({ record: {
+        ...data,
+        title: project?.title || null,
+        ethics_status: project?.ethics_status || null,
+        institutional_status: project?.institutional_status || null,
+        execution_status: project?.execution_status || null,
+        project_updated_at: project?.updated_at || null,
+        has_project_record: !!project
+      } });
     }
     if (body.action === "contact") {
       const name = String(body.name || "").trim();
