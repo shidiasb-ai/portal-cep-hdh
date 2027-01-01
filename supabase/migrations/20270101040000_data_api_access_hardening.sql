@@ -21,3 +21,14 @@ create policy cep_researchers_staff_read on public.cep_researchers
 
 -- O log só pode ser escrito pelo gatilho; a função não é uma API RPC.
 revoke execute on function public.cep_log_row_change() from public, anon, authenticated;
+
+-- Remove search_path mutável das funções auxiliares de autorização.
+create or replace function public.cep_current_role()
+returns text language sql stable
+set search_path = ''
+as $$ select coalesce(auth.jwt()->'app_metadata'->>'cep_role','') $$;
+
+create or replace function public.cep_is_staff()
+returns boolean language sql stable
+set search_path = ''
+as $$ select public.cep_current_role() in ('admin','coordination','secretary','member','rapporteur','manager') $$;
