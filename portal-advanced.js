@@ -68,13 +68,141 @@
   if(id==='advMessages')return messages();
  }catch(e){$('#workspaceBody').innerHTML=err(e)}};
  async function dashboard(){
-  page('advDashboard','Painel gerencial');$('#workspaceBody').insertAdjacentHTML('beforeend','<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-outline btn-small" onclick="exportPortalProjects()">Exportar pesquisas (CSV)</button></div>');
+  page('advDashboard','Painel gerencial');
   const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_project_closures','cep_meetings','cep_productions'];
   const vals=await Promise.all(names.map(async t=>{const r=await sb.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count||0}));
   const labels=['Pesquisas cadastradas','Pesquisadores','Documentos enviados','Itens de análise documental','Atualizações de pesquisa','Solicitações de encerramento','Reuniões registradas','Produções científicas'];
-  const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 style="font-size:30px;margin:8px 0">'+vals[i]+'</h2></div>').join('');
-  const [projects,docs,meet]=await Promise.all([q('cep_research_projects','id,title,protocol,ethics_status,institutional_status,execution_status','updated_at'),q('cep_project_documents','id,project_id,title,document_type,status,uploaded_at'),q('cep_meetings','id,title,starts_at,status','starts_at')]);
-  $('#workspaceBody').insertAdjacentHTML('beforeend','<div class="grid grid-4">'+cards+'</div><div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3>'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status)+' · ética: '+esc(p.ethics_status)+'</small></p>').join('')+'</div><div class="card"><h3>Documentos aguardando análise</h3>'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'<h3>Próximas reuniões</h3>'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div>');
+  const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 style="font-size:28px;margin:8px 0">'+vals[i]+'</h2></div>').join('');
+  const [projects,docs,meet]=await Promise.all([q('cep_research_projects','id,title,protocol,ethics_status,institutional_status,execution_status,responsible_researcher_id','updated_at'),q('cep_project_documents','id,project_id,title,document_type,status,uploaded_at'),q('cep_meetings','id,title,starts_at,status','starts_at')]);
+  const now=new Date(), monthValue=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  $('#workspaceBody').insertAdjacentHTML('beforeend',
+   '<div class="grid grid-4">'+cards+'</div>'+
+   '<section class="card" id="monthlyTrackingPanel" style="margin-top:18px;border:1px solid #D6E3F0">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">'+
+     '<div><span class="tag">ROTINA MENSAL</span><h3 style="font-size:19px;margin:9px 0 5px">Acompanhamento mensal das pesquisas</h3><p>Registre os contatos, os retornos dos pesquisadores e as mudanças de cada projeto. O histórico de cada competência será preservado.</p></div>'+
+     '<label class="field" style="min-width:175px;margin:0">Competência<input id="monthlyCompetence" type="month" value="'+monthValue+'" onchange="loadMonthlyTracking()"></label>'+
+    '</div>'+
+    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:15px 0"><button class="btn btn-primary btn-small" id="monthlyPrepare" onclick="prepareMonthlyTracking()">Preparar lista do mês</button><button class="btn btn-outline btn-small" onclick="loadMonthlyTracking()">Atualizar painel</button><span id="monthlyCycleState" class="tag">Competência ainda não preparada</span></div>'+
+    '<div id="monthlySummary" class="grid grid-4" style="margin:12px 0"></div>'+
+    '<div id="monthlyEntry" style="margin:12px 0"></div>'+
+    '<div id="monthlyList"><div class="notice">Selecione a competência e prepare a lista para iniciar a coleta mensal.</div></div>'+
+    '<div id="monthlyCycleActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>'+
+    '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
+   '</section>'+
+   '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3>'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div><div class="card"><h3>Documentos aguardando análise</h3>'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'<h3 style="margin-top:18px">Próximas reuniões</h3>'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div>');
+  window.loadMonthlyTracking=async function(){
+   const comp=$('#monthlyCompetence')?.value;if(!comp)return;
+   const competence=comp+'-01';
+   const [rowsResult,projectsResult]=await Promise.all([
+    sb.from('cep_monthly_research_tracking').select('*').eq('competence',competence).order('project_title_snapshot'),
+    sb.from('cep_research_projects').select('id,title,protocol,ethics_status,institutional_status,execution_status,responsible_researcher_id').order('title')
+   ]);
+   if(rowsResult.error)throw rowsResult.error;if(projectsResult.error)throw projectsResult.error;
+   const records=rowsResult.data||[],allProjects=projectsResult.data||[];
+   const closed=records.length>0&&records.every(x=>!!x.closed_at);
+   const responded=records.filter(x=>x.contact_status==='responded').length;
+   const noResponse=records.filter(x=>x.contact_status==='no_response').length;
+   const pending=records.filter(x=>['pending','contacted'].includes(x.contact_status)).length;
+   $('#monthlyCycleState').textContent=closed?'Competência fechada':records.length?'Coleta em andamento':'Competência ainda não preparada';
+   $('#monthlyCycleState').style.background=closed?'#E6F4EC':'#EAF1F8';
+   $('#monthlySummary').innerHTML=[
+    ['Pesquisas na rotina',records.length],
+    ['Retornos recebidos',responded],
+    ['Aguardando contato/retorno',pending],
+    ['Sem resposta',noResponse]
+   ].map(x=>'<div class="card" style="padding:13px"><small>'+x[0]+'</small><strong style="display:block;font-size:25px;color:#173D60;margin-top:5px">'+x[1]+'</strong></div>').join('');
+   const prepare=$('#monthlyPrepare');if(prepare)prepare.disabled=closed;
+   if(!records.length){
+    $('#monthlyList').innerHTML='<div class="notice">A lista desta competência ainda não foi preparada. Ao iniciar, o portal criará uma linha de acompanhamento para cada pesquisa cadastrada, sem alterar as fichas originais.</div>';
+   }else{
+    const statusLabel={pending:'Aguardando contato',contacted:'Contato realizado',responded:'Retorno recebido',no_response:'Sem resposta'};
+    const dateLabel=v=>v?new Date(v).toLocaleDateString('pt-BR'):'—';
+    $('#monthlyList').innerHTML='<div class="table-wrap"><table style="min-width:900px"><thead><tr><th>Pesquisa / protocolo</th><th>Pesquisador responsável</th><th>Retorno</th><th>Ética externa</th><th>Autorização HDH</th><th>Execução</th><th>Atualização</th><th>Ação</th></tr></thead><tbody>'+
+     records.map(x=>'<tr><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(x.ethics_status||'—')+'</td><td>'+esc(x.institutional_status||'—')+'</td><td>'+esc(x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" onclick="openMonthlyEntry('+JSON.stringify(x.id)+')" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
+    '</tbody></table></div>';
+   }
+   const actions=$('#monthlyCycleActions');
+   if(actions){
+    if(!records.length)actions.innerHTML='';
+    else if(closed)actions.innerHTML='<button class="btn btn-outline btn-small" onclick="reopenMonthlyCycle()">Reabrir competência</button>';
+    else actions.innerHTML='<button class="btn btn-primary btn-small" onclick="closeMonthlyCycle()">Conferir e fechar competência</button><span class="section-subtitle" style="margin:0;align-self:center">O fechamento exige que todos os projetos tenham retorno registrado ou tentativa sem resposta.</span>';
+   }
+   window._monthlyRecords=records;
+   window._monthlyProjects=allProjects;
+   window._monthlyClosed=closed;
+   $('#monthlyEntry').innerHTML='';
+  };
+  window.prepareMonthlyTracking=async function(){
+   const comp=$('#monthlyCompetence')?.value;if(!comp)return;
+   const competence=comp+'-01';
+   const [pRes,peopleRes,existingRes]=await Promise.all([
+    sb.from('cep_research_projects').select('id,title,protocol,ethics_status,institutional_status,execution_status,responsible_researcher_id').order('title'),
+    sb.from('cep_researchers').select('id,full_name,email'),
+    sb.from('cep_monthly_research_tracking').select('project_id').eq('competence',competence)
+   ]);
+   if(pRes.error)throw pRes.error;if(peopleRes.error)throw peopleRes.error;if(existingRes.error)throw existingRes.error;
+   const existing=new Set((existingRes.data||[]).map(x=>x.project_id));
+   const people=new Map((peopleRes.data||[]).map(x=>[x.id,x]));
+   const active=(pRes.data||[]).filter(p=>!['closed','completed','ended'].includes(String(p.execution_status||'').toLowerCase()));
+   const rows=active.filter(p=>!existing.has(p.id)).map(p=>{
+    const person=people.get(p.responsible_researcher_id)||{};
+    return {project_id:p.id,competence,project_title_snapshot:p.title,protocol_snapshot:p.protocol,researcher_name_snapshot:person.full_name||null,researcher_email_snapshot:person.email||null,ethics_status:p.ethics_status,institutional_status:p.institutional_status,execution_status:p.execution_status,updated_by:currentAdmin.id};
+   });
+   if(rows.length){const ins=await sb.from('cep_monthly_research_tracking').insert(rows);if(ins.error)throw ins.error}
+   note(rows.length?'Lista mensal preparada. '+rows.length+' pesquisa(s) incluída(s).':'A lista já estava preparada; nenhum registro foi duplicado.');
+   await loadMonthlyTracking();
+  };
+  window.openMonthlyEntry=function(id){
+   const r=(window._monthlyRecords||[]).find(x=>x.id===id);if(!r)return;
+   const opts=(items,current)=>items.map(x=>'<option value="'+x[0]+'" '+(x[0]===current?'selected':'')+'>'+x[1]+'</option>').join('');
+   const statusEthics=[['not_applicable','Não se aplica'],['not_submitted','Ainda não submetido'],['submitted','Submetido ao CEP externo'],['under_review','Em avaliação'],['approved','Aprovado'],['rejected','Não aprovado'],['adjustments','Aguardando ajustes']];
+   const statusInst=[['not_requested','Não solicitada'],['requested','Solicitada'],['in_analysis','Em análise'],['adjustments','Aguardando ajustes'],['authorized','Autorizada'],['denied','Indeferida']];
+   const statusExec=[['draft','Não iniciada / planejamento'],['in_progress','Em execução'],['active','Em execução'],['suspended','Suspensa'],['completed','Concluída'],['closed','Encerrada']];
+   const withCurrent=(a,v)=>a.some(x=>x[0]===v)?a:(v?[[v,v+' (situação atual)'],...a]:a);
+   const email=r.researcher_email_snapshot;
+   const subject=encodeURIComponent('Atualização mensal da pesquisa - '+r.project_title_snapshot+' - '+$('#monthlyCompetence').value);
+   const body=encodeURIComponent('Prezada(o) pesquisadora(or),\n\nSolicitamos a atualização mensal das informações da pesquisa "'+r.project_title_snapshot+'", referente à competência '+$('#monthlyCompetence').value+'.\n\nPor gentileza, informe as atividades realizadas, eventuais mudanças de situação, dificuldades, produção científica e previsão das próximas etapas.\n\nAtenciosamente,\nComissão de Ética em Pesquisa - HDH');
+   const mail=email?'<a class="btn btn-outline btn-small" href="mailto:'+encodeURIComponent(email)+'?subject='+subject+'&body='+body+'">Preparar e-mail de solicitação</a>':'<span class="tag">E-mail do responsável não cadastrado</span>';
+   $('#monthlyEntry').innerHTML='<form id="monthlyEntryForm" class="card" style="border:1px solid #C9DCEC;background:#F8FBFE"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin-bottom:5px">Atualização mensal · '+esc(r.project_title_snapshot)+'</h3><p>'+esc(r.protocol_snapshot||'Sem protocolo')+' · '+esc(r.researcher_name_snapshot||'Responsável não vinculado')+'</p></div>'+mail+'</div><div class="grid grid-3" style="margin-top:14px">'+
+    '<label class="field">Situação do contato<select id="mt_contact">'+opts([['pending','Aguardando contato'],['contacted','Contato realizado'],['responded','Retorno recebido'],['no_response','Sem resposta']],r.contact_status)+'</select></label>'+
+    '<label class="field">Tramitação ética externa<select id="mt_ethics">'+opts(withCurrent(statusEthics,r.ethics_status),r.ethics_status)+'</select></label>'+
+    '<label class="field">Autorização institucional HDH<select id="mt_institution">'+opts(withCurrent(statusInst,r.institutional_status),r.institutional_status)+'</select></label>'+
+    '<label class="field">Situação da execução<select id="mt_execution">'+opts(withCurrent(statusExec,r.execution_status),r.execution_status)+'</select></label>'+
+    '<label class="field">Data do contato<input id="mt_contactDate" type="date" value="'+(r.contacted_at?String(r.contacted_at).slice(0,10):'')+'"></label>'+
+    '<label class="field">Data do retorno<input id="mt_responseDate" type="date" value="'+(r.response_at?String(r.response_at).slice(0,10):'')+'"></label>'+
+    '</div><label class="check"><input id="mt_noChange" type="checkbox" '+(r.no_change?'checked':'')+'> Sem alteração em relação ao mês anterior</label>'+
+    '<div class="grid grid-2"><label class="field">Atividades realizadas no mês<textarea id="mt_activities" rows="3">'+esc(r.monthly_activities||'')+'</textarea></label><label class="field">Alterações no cronograma<textarea id="mt_timeline" rows="3">'+esc(r.timeline_update||'')+'</textarea></label><label class="field">Atualização da tramitação ética<textarea id="mt_ethicsUpdate" rows="3">'+esc(r.ethics_update||'')+'</textarea></label><label class="field">Atualização da autorização institucional<textarea id="mt_instUpdate" rows="3">'+esc(r.institutional_update||'')+'</textarea></label><label class="field">Produção científica no período<textarea id="mt_production" rows="3">'+esc(r.scientific_production||'')+'</textarea></label><label class="field">Dificuldades, pendências ou intercorrências<textarea id="mt_issues" rows="3">'+esc(r.issues||'')+'</textarea></label><label class="field">Próximas etapas / previsão<textarea id="mt_next" rows="3">'+esc(r.next_steps||'')+'</textarea></label><label class="field">Observações da equipe gestora<textarea id="mt_notes" rows="3">'+esc(r.notes||'')+'</textarea></label></div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn btn-outline btn-small" onclick="document.getElementById(\\'monthlyEntry\\').innerHTML=\\'\\'">Cancelar</button><button class="btn btn-primary btn-small" type="submit">Salvar atualização mensal</button></div></form>';
+   $('#monthlyEntryForm').onsubmit=async e=>{
+    e.preventDefault();
+    const contact=$('#mt_contact').value, today=new Date().toISOString();
+    const contactDate=$('#mt_contactDate').value, responseDate=$('#mt_responseDate').value;
+    const payload={contact_status:contact,contacted_at:contactDate?new Date(contactDate+'T12:00:00').toISOString():contact==='contacted'||contact==='responded'?today:r.contacted_at,response_at:responseDate?new Date(responseDate+'T12:00:00').toISOString():contact==='responded'?today:null,no_change:$('#mt_noChange').checked,ethics_status:$('#mt_ethics').value,institutional_status:$('#mt_institution').value,execution_status:$('#mt_execution').value,monthly_activities:$('#mt_activities').value,timeline_update:$('#mt_timeline').value,ethics_update:$('#mt_ethicsUpdate').value,institutional_update:$('#mt_instUpdate').value,scientific_production:$('#mt_production').value,issues:$('#mt_issues').value,next_steps:$('#mt_next').value,notes:$('#mt_notes').value,updated_by:currentAdmin.id,updated_at:today};
+    const saved=await sb.from('cep_monthly_research_tracking').update(payload).eq('id',id).select().single();
+    if(saved.error){note('Não foi possível salvar a atualização: '+saved.error.message,true);return}
+    if(contact==='responded'){
+     const patch=await sb.from('cep_research_projects').update({ethics_status:payload.ethics_status,institutional_status:payload.institutional_status,execution_status:payload.execution_status,updated_at:today}).eq('id',r.project_id);
+     if(patch.error){note('Atualização mensal salva, mas não foi possível atualizar a situação atual da ficha: '+patch.error.message,true);await loadMonthlyTracking();return}
+    }
+    note('Atualização mensal salva. O histórico da competência foi preservado.');
+    await loadMonthlyTracking();
+   };
+   $('#monthlyEntry').scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  window.closeMonthlyCycle=async function(){
+   const records=window._monthlyRecords||[];
+   if(!records.length)return;
+   const unfinished=records.filter(x=>['pending','contacted'].includes(x.contact_status));
+   if(unfinished.length){note('Ainda há '+unfinished.length+' pesquisa(s) sem retorno ou sem registro de tentativa de contato. Atualize essas situações antes de fechar o mês.',true);return}
+   if(!confirm('Fechar a competência '+$('#monthlyCompetence').value+'? Os registros mensais ficarão preservados como histórico.'))return;
+   const r=await sb.from('cep_monthly_research_tracking').update({closed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('competence',$('#monthlyCompetence').value+'-01');
+   if(r.error){note(r.error.message,true);return}note('Competência fechada. O histórico mensal foi preservado.');await loadMonthlyTracking();
+  };
+  window.reopenMonthlyCycle=async function(){
+   if(!confirm('Reabrir esta competência para correções?'))return;
+   const r=await sb.from('cep_monthly_research_tracking').update({closed_at:null,updated_at:new Date().toISOString()}).eq('competence',$('#monthlyCompetence').value+'-01');
+   if(r.error){note(r.error.message,true);return}note('Competência reaberta.');await loadMonthlyTracking();
+  };
+  try{await loadMonthlyTracking()}catch(e){$('#monthlyList').innerHTML=err(e)}
  }
  async function researchers(){
   const data=await q('cep_researchers','*','full_name');
@@ -250,6 +378,7 @@
    }
   }catch(e){console.warn('Falha ao carregar conteúdo público:',e);const targets={inicio:'#publicResearchProjects','pesquisas-publicas':'#publicResearchProjectsList',linhas:'#publicResearchLines','pesquisadores-publicos':'#publicResearchers',agenda:'#publicAgenda',eventos:'#publicEvents',oportunidades:'#publicOpportunities',biblioteca:'#publicLibrary',faq:'#publicFaq',producao:'#publicProductions'};const target=$(targets[id]||'');if(target)target.innerHTML=empty('Não foi possível carregar este conteúdo agora. Tente novamente em instantes.')}
  }
+ const legacyShowAdmin=window.showAdmin; window.showAdmin=function(id,b){if(id==='dashboard'){if(!staff()){alert('Acesso restrito.');return}shell();return window.openAdvanced('advDashboard')}return legacyShowAdmin?.(id,b)};
  const oldShowPublic=window.showPublic;
  window.showPublic=function(id,b){const result=oldShowPublic?.(id,b);if(['inicio','pesquisas-publicas','producao','eventos','comissao','linhas','pesquisadores-publicos','agenda','oportunidades','biblioteca','faq'].includes(id))publicLoad(id);return result};
 
