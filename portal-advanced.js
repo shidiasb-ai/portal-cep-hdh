@@ -155,25 +155,69 @@
  }
 
  async function publicLoad(id){
+  const empty=(msg)=>'<div class="notice">'+msg+'</div>';
+  const cards=(arr,render,none)=>arr?.length?arr.map(render).join(''):empty(none);
   try{
    if(id==='producao'){
-    const [p,l]=await Promise.all([sb.from('cep_public_productions').select('title,production_type,authors,journal_or_event,doi,publication_date,public_url,sector,institution').eq('status','published').order('publication_date',{ascending:false}),sb.from('cep_public_research_lines').select('name,description,objectives').eq('status','active').order('name')]);
-    if(p.error)throw p.error;const b=$('#publicProductions');if(b)b.innerHTML=(p.data||[]).map(x=>'<article class="card"><small>'+esc(x.production_type)+'</small><h3>'+esc(x.title)+'</h3><p>'+esc((x.authors||[]).map(a=>a.name||a).join(', '))+'</p><p>'+esc(x.journal_or_event||'')+' · '+esc(x.publication_date||'')+' · '+esc(x.sector||'')+'</p>'+(href(x.public_url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.public_url)+'">Acessar produção</a>':'')+'</article>').join('')||'<div class="notice">Ainda não há produções científicas publicadas.</div>';
-    if(b&&l.data?.length)b.insertAdjacentHTML('beforeend','<div class="card" style="grid-column:1/-1"><h3>Linhas de pesquisa ativas</h3>'+l.data.map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.description||x.objectives||'')+'</p>').join('')+'</div>');
+    const [p,l]=await Promise.all([
+     sb.from('cep_public_productions').select('title,production_type,authors,journal_or_event,doi,publication_date,public_url,sector,institution').order('publication_date',{ascending:false}),
+     sb.from('cep_public_research_lines').select('name,description,objectives').order('name')
+    ]);
+    if(p.error)throw p.error;if(l.error)throw l.error;
+    const b=$('#publicProductions');if(b)b.innerHTML=cards(p.data,x=>'<article class="card"><small>'+esc(x.production_type||'Produção científica')+'</small><h3>'+esc(x.title)+'</h3><p>'+esc((x.authors||[]).map(a=>a.name||a).join(', '))+'</p><p>'+esc(x.journal_or_event||'')+' · '+esc(x.publication_date||'')+' · '+esc(x.sector||'')+'</p>'+(href(x.public_url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.public_url)+'">Acessar produção</a>':'')+'</article>','Ainda não há produções científicas publicadas.');
+    if(b&&l.data?.length)b.insertAdjacentHTML('beforeend','<section class="card" style="grid-column:1/-1"><h3>Linhas de pesquisa ativas</h3>'+l.data.map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.description||x.objectives||'')+'</p>').join('')+'</section>');
    }
-   if(id==='eventos'){
-    const [t,cnt]=await Promise.all([sb.from('cep_trainings').select('title,description,format,starts_at,registration_url,materials_url').eq('published',true).order('starts_at',{ascending:true}),sb.from('cep_public_content').select('title,description,public_url,payload').eq('published',true).eq('content_type','event').order('created_at',{ascending:false})]);
-    if(t.error)throw t.error;if(cnt.error)throw cnt.error;const b=$('#publicEvents');if(b)b.innerHTML=[...(t.data||[]).map(x=>({title:x.title,description:x.description,period:x.starts_at?new Date(x.starts_at).toLocaleString('pt-BR'):'Data a confirmar',url:x.registration_url,extra:x.materials_url,format:x.format})),...(cnt.data||[]).map(x=>({title:x.title,description:x.description,period:x.payload?.period||'',url:x.public_url}))].map(x=>'<article class="card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.format||'')+' · '+esc(x.period)+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Inscrições / informações</a>':'')+(href(x.extra)?'<p><a class="card-link" target="_blank" rel="noopener" href="'+href(x.extra)+'">Materiais</a></p>':'')+'</article>').join('')||'<div class="notice">Não há eventos publicados no momento.</div>';
+   if(id==='eventos'||id==='agenda'){
+    const [t,cnt]=await Promise.all([
+     sb.from('cep_trainings').select('title,description,format,starts_at,registration_url,materials_url').eq('published',true).order('starts_at',{ascending:true}),
+     sb.from('cep_public_content').select('title,description,public_url,payload').eq('published',true).eq('content_type','event').order('created_at',{ascending:false})
+    ]);
+    if(t.error)throw t.error;if(cnt.error)throw cnt.error;
+    const items=[...(t.data||[]).map(x=>({title:x.title,description:x.description,period:x.starts_at?new Date(x.starts_at).toLocaleString('pt-BR'):'Data a confirmar',url:x.registration_url,extra:x.materials_url,format:x.format})),...(cnt.data||[]).map(x=>({title:x.title,description:x.description,period:x.payload?.period||'',url:x.public_url}))];
+    const html=cards(items,x=>'<article class="card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.format||'')+' · '+esc(x.period)+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Inscrições / informações</a>':'')+(href(x.extra)?'<p><a class="card-link" target="_blank" rel="noopener" href="'+href(x.extra)+'">Materiais</a></p>':'')+'</article>','Não há eventos ou capacitações publicados no momento.');
+    const b=$(id==='agenda'?'#publicAgenda':'#publicEvents');if(b)b.innerHTML=html;
+   }
+   if(id==='linhas'){
+    const r=await sb.from('cep_public_research_lines').select('name,description,rationale,objectives,related_topics,sectors').order('name');if(r.error)throw r.error;
+    const b=$('#publicResearchLines');if(b)b.innerHTML=cards(r.data,x=>'<article class="card"><h3>'+esc(x.name)+'</h3><p>'+esc(x.description||'')+'</p>'+(x.objectives?'<p><strong>Objetivos:</strong> '+esc(x.objectives)+'</p>':'')+(x.sectors?.length?'<p><strong>Setores:</strong> '+esc(x.sectors.join(', '))+'</p>':'')+(x.related_topics?.length?'<p><strong>Temas:</strong> '+esc(x.related_topics.join(', '))+'</p>':'')+'</article>','As linhas de pesquisa ainda não foram publicadas.');
+   }
+   if(id==='pesquisadores-publicos'){
+    const r=await sb.from('cep_public_researchers').select('full_name,researcher_type,institution,course_education,public_bio,orcid,hdh_sector').order('full_name');if(r.error)throw r.error;
+    const b=$('#publicResearchers');if(b)b.innerHTML=cards(r.data,x=>'<article class="card"><h3>'+esc(x.full_name)+'</h3><p>'+esc([x.researcher_type,x.institution,x.hdh_sector].filter(Boolean).join(' · '))+'</p><p>'+esc(x.course_education||'')+'</p><p>'+esc(x.public_bio||'')+'</p>'+(x.orcid?'<p><small>ORCID: '+esc(x.orcid)+'</small></p>':'')+'</article>','Não há pesquisadores com perfil público autorizado no momento.');
+   }
+   if(id==='oportunidades'){
+    const r=await sb.from('cep_opportunities').select('title,description,opportunity_type,sponsor,url,opens_at,closes_at').eq('published',true).order('closes_at',{ascending:true});if(r.error)throw r.error;
+    const b=$('#publicOpportunities');if(b)b.innerHTML=cards(r.data,x=>'<article class="card"><small>'+esc(x.opportunity_type||'Oportunidade')+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.sponsor||'')+' · '+(x.closes_at?'Inscrições até '+esc(x.closes_at):'Prazo não informado')+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Consultar oportunidade</a>':'')+'</article>','Não há oportunidades publicadas no momento.');
+   }
+   if(id==='biblioteca'){
+    const [r,c]=await Promise.all([sb.from('cep_public_resources').select('title,description,resource_type,public_url').order('title'),sb.from('cep_public_content').select('title,description,public_url').eq('published',true).eq('content_type','document').order('created_at',{ascending:false})]);
+    if(r.error)throw r.error;if(c.error)throw c.error;
+    const items=[...(r.data||[]).map(x=>({...x,kind:x.resource_type})),...(c.data||[]).map(x=>({...x,kind:'Documento institucional'}))];
+    const b=$('#publicLibrary');if(b)b.innerHTML=cards(items,x=>'<article class="card"><small>'+esc(x.kind||'Recurso')+'</small><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p>'+(href(x.public_url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.public_url)+'">Acessar recurso</a>':'')+'</article>','Não há recursos públicos cadastrados. Modelos oficiais e formulários vigentes devem ser consultados na intranet da FGH.');
+   }
+   if(id==='faq'){
+    const r=await sb.from('cep_faq').select('question,answer,category').eq('published',true).order('position');if(r.error)throw r.error;
+    const b=$('#publicFaq');if(b)b.innerHTML=r.data?.length?r.data.map(x=>'<details class="card"><summary><strong>'+esc(x.question)+'</strong></summary><p>'+esc(x.answer)+'</p></details>').join(''):empty('As perguntas frequentes ainda não foram cadastradas.');
    }
    if(id==='pesquisador'||id==='comissao'){
-    const [c,r,fq,l,people,projects,opps,committee]=await Promise.all([sb.from('cep_public_content').select('title,description,public_url').eq('published',true).eq('content_type','document').order('created_at',{ascending:false}),sb.from('cep_public_resources').select('title,description,resource_type,public_url').eq('published',true).order('created_at',{ascending:false}),sb.from('cep_faq').select('question,answer,category').eq('published',true).order('position'),sb.from('cep_research_lines').select('name,description,objectives').eq('status','active').order('name'),sb.from('cep_public_researchers').select('full_name,researcher_type,institution,course_education,public_bio,orcid,hdh_sector').order('full_name'),sb.from('cep_public_research_projects').select('title,summary,thematic_area,research_type,proposing_institution,execution_status').order('created_at',{ascending:false}),sb.from('cep_opportunities').select('title,description,opportunity_type,sponsor,url,opens_at,closes_at').eq('published',true).order('closes_at',{ascending:true}),sb.from('cep_public_committee_members').select('full_name,role,term_start,term_end').order('full_name')]);
-    [c,r,fq,l,people,projects,opps,committee].forEach(x=>{if(x.error)throw x.error});let host=$('#'+id+' .container')||$('#'+id+' main');const boxId='publishedGuidance_'+id;if(host&&!$('#'+boxId))host.insertAdjacentHTML('beforeend','<div id="'+boxId+'" class="grid grid-2" style="margin-top:22px"></div>');
+    const [c,r,fq,l,people,projects,opps,committee]=await Promise.all([
+     sb.from('cep_public_content').select('title,description,public_url').eq('published',true).eq('content_type','document').order('created_at',{ascending:false}),
+     sb.from('cep_public_resources').select('title,description,resource_type,public_url').order('title'),
+     sb.from('cep_faq').select('question,answer,category').eq('published',true).order('position'),
+     sb.from('cep_public_research_lines').select('name,description,objectives').order('name'),
+     sb.from('cep_public_researchers').select('full_name,researcher_type,institution,course_education,public_bio,orcid,hdh_sector').order('full_name'),
+     sb.from('cep_public_research_projects').select('title,summary,thematic_area,research_type,proposing_institution,execution_status').order('created_at',{ascending:false}),
+     sb.from('cep_opportunities').select('title,description,opportunity_type,sponsor,url,opens_at,closes_at').eq('published',true).order('closes_at',{ascending:true}),
+     sb.from('cep_public_committee_members').select('full_name,role,term_start,term_end').order('full_name')
+    ]);
+    [c,r,fq,l,people,projects,opps,committee].forEach(x=>{if(x.error)throw x.error});
+    let host=$('#'+id+' .container')||$('#'+id+' main');const boxId='publishedGuidance_'+id;if(host&&!$('#'+boxId))host.insertAdjacentHTML('beforeend','<div id="'+boxId+'" class="grid grid-2" style="margin-top:22px"></div>');
     const box=$('#'+boxId);if(box)box.innerHTML='<section class="card"><h3>Orientações e comunicados</h3>'+(c.data||[]).map(x=>'<p><b>'+esc(x.title)+'</b><br>'+esc(x.description||'')+(href(x.public_url)?' · <a target="_blank" rel="noopener" href="'+href(x.public_url)+'">Saiba mais</a>':'')+'</p>').join('')+'</section><section class="card"><h3>Biblioteca e modelos</h3>'+(r.data||[]).map(x=>'<p><b>'+esc(x.title)+'</b> · '+esc(x.resource_type)+'<br>'+esc(x.description||'')+(href(x.public_url)?' · <a target="_blank" rel="noopener" href="'+href(x.public_url)+'">Acessar</a>':'')+'</p>').join('')+'</section><section class="card"><h3>Perguntas frequentes</h3>'+(fq.data||[]).map(x=>'<details style="padding:10px 0;border-bottom:1px solid #e4eaf0"><summary>'+esc(x.question)+'</summary><p>'+esc(x.answer)+'</p></details>').join('')+'</section><section class="card"><h3>Linhas de pesquisa</h3>'+(l.data||[]).map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.description||x.objectives||'')+'</p>').join('')+'</section><section class="card"><h3>Oportunidades e editais</h3>'+(opps.data||[]).map(x=>'<p><b>'+esc(x.title)+'</b> · '+esc(x.opportunity_type)+'<br>'+esc(x.description||'')+'<br>'+esc(x.sponsor||'')+' · Inscrições até '+esc(x.closes_at||'')+(href(x.url)?' · <a target="_blank" rel="noopener" href="'+href(x.url)+'">Acessar edital</a>':'')+'</p>').join('')+'</section>'+(id==='comissao'?'<section class="card"><h3>Composição vigente da Comissão</h3>'+(committee.data||[]).map(x=>'<p><b>'+esc(x.full_name)+'</b> · '+esc(x.role)+'<br><small>Mandato: '+esc(x.term_start||'')+' a '+esc(x.term_end||'')+'</small></p>').join('')+'</section>':'');
    }
-  }catch(e){console.warn('Falha ao carregar conteúdo público do Supabase:',e)}
+  }catch(e){console.warn('Falha ao carregar conteúdo público:',e);const target=$('#publicResearchLines,#publicResearchers,#publicAgenda,#publicOpportunities,#publicLibrary,#publicFaq,#publicProductions,#publicEvents');if(target&&target.textContent.includes('Carregando'))target.innerHTML=empty('Não foi possível carregar este conteúdo agora. Tente novamente em instantes.')}
  }
  const oldShowPublic=window.showPublic;
- window.showPublic=function(id,b){const result=oldShowPublic?.(id,b);if(['producao','eventos','pesquisador','comissao'].includes(id))publicLoad(id);return result};
+ window.showPublic=function(id,b){const result=oldShowPublic?.(id,b);if(['producao','eventos','pesquisador','comissao','linhas','pesquisadores-publicos','agenda','oportunidades','biblioteca','faq'].includes(id))publicLoad(id);return result};
 
  const orig=window.openWorkspace;
  window.openWorkspace=function(id){if(['researcher','collaborator'].includes(role()))return window.openAdvanced('advResearcherPortal');if(id&&id.startsWith('adv'))return window.openAdvanced(id);return orig?.(id)};
