@@ -1,6 +1,6 @@
 /* Extensão operacional: dashboard, pesquisadores, revisão, equipe, encerramento e conteúdo público. */
 (function(){
- const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), href=u=>/^https?:\\/\\//i.test(String(u||''))?esc(u):'';
+ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), href=u=>/^https?:[/][/]/i.test(String(u||''))?esc(u):'';
  const role=()=>currentAdmin?.app_metadata?.cep_role||'';
  const staff=()=>['admin','coordination','secretary','member','rapporteur','manager'].includes(role());
  const admin=()=>role()==='admin'; const canManagePublic=()=>['admin','coordination','secretary','manager'].includes(role());
