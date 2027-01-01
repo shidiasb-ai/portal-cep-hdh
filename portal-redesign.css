@@ -343,3 +343,36 @@ body:has(#admin.active) .footer{
   box-sizing:border-box!important;
  }
 }
+
+
+/* Correção direta: o menu lateral deve preencher a altura integral da janela. */
+body:has(#admin.active) #admin.active .admin-layout{
+ min-height:100dvh!important;
+ align-items:stretch!important;
+}
+body:has(#admin.active) #admin.active .sidebar{
+ box-sizing:border-box!important;
+ min-height:100dvh!important;
+ height:100dvh!important;
+ max-height:none!important;
+ align-self:stretch!important;
+ overflow-y:auto!important;
+}
+@media(max-width:700px){
+ body:has(#admin.active) #admin.active .sidebar{
+  position:fixed!important;
+  top:0!important;
+  bottom:0!important;
+  left:0!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  width:min(86vw,300px)!important;
+  display:block!important;
+  flex-direction:column!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+ }
+}
