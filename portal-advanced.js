@@ -21,7 +21,7 @@
   if(!root)return;root.querySelectorAll('select option').forEach(o=>{const key=String(o.value||'').trim().toLowerCase();const label=optionLabels[key]||(o.textContent.trim().toLowerCase()==='undefined'?'—':null);if(label&&o.textContent!==label)o.textContent=label;});
  }
  function cleanUndefined(root=document){
-  if(!root)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){if(node.nodeValue.trim()==='undefined')node.nodeValue='—';}
+  if(!root)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){if(/\\bundefined\\b/i.test(node.nodeValue)){node.nodeValue=node.nodeValue.replace(/\\bundefined\\b/gi,'').replace(/\\s*[·|–—-]\\s*(?=[·|–—-]|$)/g,' ').replace(/\\s{2,}/g,' ').trim();if(!node.nodeValue)node.nodeValue='—';}}
  }
  function installSectionSearch(){
   const body=$('#workspaceBody');if(!body||body.querySelector('#sectionSearchWrap'))return;
@@ -54,7 +54,7 @@
  function page(id,title,html){const researcherMode=['researcher','collaborator'].includes(role());const side=$('.sidebar');if(side)side.style.display=researcherMode?'none':'';const layout=$('.admin-layout');if(layout)layout.style.gridTemplateColumns=researcherMode?'1fr':'';document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));const p=$('#workspacePages');if(p){p.style.display='block';p.classList.add('active')}$('#workspaceBody').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 class="section-title">'+(title||'Área de trabalho')+'</h2></div><div id="advMsg" class="message" aria-live="polite"></div></div>'+html;setTimeout(()=>{translateSelects($('#workspaceBody'));installSectionSearch()},0);document.querySelectorAll('[data-adv]').forEach(x=>x.classList.toggle('active',x.dataset.adv===id));const dash=$('.sidebar>button[data-tab=dashboard]');if(dash)dash.classList.toggle('active',id==='advDashboard');let t=$('#adminTitle');if(t)t.textContent=title;let sub=$('#adminSubnav');if(sub){sub.style.display='none';sub.innerHTML=''}}
  async function q(table,select='*',order='created_at'){let r=await sb.from(table).select(select).order(order,{ascending:false});if(r.error)throw r.error;return r.data||[]}
  const err=e=>'<div class="card"><strong>Não foi possível carregar esta área.</strong><p>'+esc(e.message||e)+'</p></div>';
- window.openAdvanced=async id=>{const researcherMode=['researcher','collaborator'].includes(role());if(researcherMode&&id!=='advResearcherPortal'){alert('Este perfil acessa apenas o ambiente do pesquisador.');return}if(id==='advPublic'&&!canManagePublic()){alert('A publicação institucional é restrita aos perfis autorizados.');return}if(!staff()&&!researcherMode){alert('Acesso restrito.');return}shell();try{
+ window.openAdvanced=async id=>{if(typeof window.closeAdminMenu==='function')window.closeAdminMenu();const researcherMode=['researcher','collaborator'].includes(role());if(researcherMode&&id!=='advResearcherPortal'){alert('Este perfil acessa apenas o ambiente do pesquisador.');return}if(id==='advPublic'&&!canManagePublic()){alert('A publicação institucional é restrita aos perfis autorizados.');return}if(!staff()&&!researcherMode){alert('Acesso restrito.');return}shell();try{
   if(id==='advResearcherPortal')return researcherPortal();
   if(id==='advDashboard')return dashboard();
   if(id==='advResearchers')return researchers();
@@ -255,5 +255,5 @@
 
  const orig=window.openWorkspace;
  window.openWorkspace=function(id){if(['researcher','collaborator'].includes(role()))return window.openAdvanced('advResearcherPortal');if(id&&id.startsWith('adv'))return window.openAdvanced(id);return orig?.(id)};
- document.addEventListener('DOMContentLoaded',()=>{shell();publicLoad('inicio');if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(shell).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',()=>{shell();publicLoad('inicio');if(['researcher','collaborator'].includes(role()))window.openAdvanced('advResearcherPortal')});new MutationObserver(()=>{const side=$('.sidebar');const wasOpen=side?.classList.contains('open');shell();if(side&&wasOpen&&!side.classList.contains('open'))side.classList.add('open')}).observe(document.documentElement,{childList:true,subtree:true});
 })();
