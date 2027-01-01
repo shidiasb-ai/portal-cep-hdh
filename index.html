@@ -199,6 +199,13 @@ body>.footer{
 
 </style>
 <link rel="stylesheet" href="./portal-redesign.css?v=13">
+<style id="hide-public-navigation-in-admin">
+/* A navegação pública não integra a área restrita. */
+body:has(#admin.active) > #publicNav,
+body:has(#admin.active) #publicNav{
+ display:none!important;
+}
+</style>
 <style id="sidebar-viewport-fix">
 @media(max-width:700px){
  body:has(#admin.active) #admin.active .admin-layout{display:block!important;overflow:visible!important;height:auto!important;min-height:0!important}
