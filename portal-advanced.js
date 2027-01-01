@@ -69,9 +69,9 @@
  }catch(e){$('#workspaceBody').innerHTML=err(e)}};
  async function dashboard(){
   page('advDashboard','Painel gerencial');
-  const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_project_closures','cep_meetings','cep_productions'];
+  const names=['cep_research_projects','cep_researchers','cep_project_documents','cep_document_reviews','cep_project_updates','cep_monthly_research_tracking','cep_project_closures','cep_meetings','cep_productions'];
   const vals=await Promise.all(names.map(async t=>{const r=await sb.from(t).select('id',{count:'exact',head:true});if(r.error)throw r.error;return r.count||0}));
-  const labels=['Pesquisas cadastradas','Pesquisadores','Documentos enviados','Itens de análise documental','Atualizações de pesquisa','Solicitações de encerramento','Reuniões registradas','Produções científicas'];
+  const labels=['Pesquisas cadastradas','Pesquisadores','Documentos enviados','Itens de análise documental','Atualizações de pesquisa','Registros mensais','Solicitações de encerramento','Reuniões registradas','Produções científicas'];
   const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 style="font-size:28px;margin:8px 0">'+vals[i]+'</h2></div>').join('');
   const [projects,docs,meet]=await Promise.all([q('cep_research_projects','id,title,protocol,ethics_status,institutional_status,execution_status,responsible_researcher_id','updated_at'),q('cep_project_documents','id,project_id,title,document_type,status,uploaded_at'),q('cep_meetings','id,title,starts_at,status','starts_at')]);
   const now=new Date(), monthValue=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
@@ -113,12 +113,12 @@
    ].map(x=>'<div class="card" style="padding:13px"><small>'+x[0]+'</small><strong style="display:block;font-size:25px;color:#173D60;margin-top:5px">'+x[1]+'</strong></div>').join('');
    const prepare=$('#monthlyPrepare');if(prepare)prepare.disabled=closed;
    if(!records.length){
-    $('#monthlyList').innerHTML='<div class="notice">A lista desta competência ainda não foi preparada. Ao iniciar, o portal criará uma linha de acompanhamento para cada pesquisa cadastrada, sem alterar as fichas originais.</div>';
+    $('#monthlyList').innerHTML=allProjects.length?'<div class="notice">A lista desta competência ainda não foi preparada. Ao iniciar, o portal criará uma linha de acompanhamento para cada pesquisa em atividade, sem alterar as fichas originais.</div>':'<div class="notice">Ainda não há pesquisas cadastradas para acompanhamento mensal.</div>';
    }else{
     const statusLabel={pending:'Aguardando contato',contacted:'Contato realizado',responded:'Retorno recebido',no_response:'Sem resposta'};
     const dateLabel=v=>v?new Date(v).toLocaleDateString('pt-BR'):'—';
     $('#monthlyList').innerHTML='<div class="table-wrap"><table style="min-width:900px"><thead><tr><th>Pesquisa / protocolo</th><th>Pesquisador responsável</th><th>Retorno</th><th>Ética externa</th><th>Autorização HDH</th><th>Execução</th><th>Atualização</th><th>Ação</th></tr></thead><tbody>'+
-     records.map(x=>'<tr><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(x.ethics_status||'—')+'</td><td>'+esc(x.institutional_status||'—')+'</td><td>'+esc(x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" onclick="openMonthlyEntry('+JSON.stringify(x.id)+')" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
+     records.map(x=>'<tr><td><strong>'+esc(x.project_title_snapshot)+'</strong><br><small>'+esc(x.protocol_snapshot||'Sem protocolo')+'</small></td><td>'+esc(x.researcher_name_snapshot||'Não vinculado')+(x.researcher_email_snapshot?'<br><small>'+esc(x.researcher_email_snapshot)+'</small>':'')+'</td><td>'+esc(statusLabel[x.contact_status]||x.contact_status)+'</td><td>'+esc(({not_applicable:'Não se aplica',not_submitted:'Ainda não submetido',submitted:'Submetido',under_review:'Em avaliação',approved:'Aprovado',rejected:'Não aprovado',adjustments:'Aguardando ajustes'})[x.ethics_status]||x.ethics_status||'—')+'</td><td>'+esc(({not_requested:'Não solicitada',requested:'Solicitada',in_analysis:'Em análise',adjustments:'Aguardando ajustes',authorized:'Autorizada',denied:'Indeferida'})[x.institutional_status]||x.institutional_status||'—')+'</td><td>'+esc(({draft:'Planejamento',in_progress:'Em execução',active:'Em execução',suspended:'Suspensa',completed:'Concluída',closed:'Encerrada'})[x.execution_status]||x.execution_status||'—')+'</td><td>'+dateLabel(x.response_at||x.updated_at)+'</td><td><button class="btn btn-outline btn-small" onclick="openMonthlyEntry('+JSON.stringify(x.id)+')" '+(closed?'disabled':'')+'>Registrar retorno</button></td></tr>').join('')+
     '</tbody></table></div>';
    }
    const actions=$('#monthlyCycleActions');
