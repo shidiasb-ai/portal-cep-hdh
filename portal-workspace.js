@@ -124,6 +124,7 @@
  }
  window.openWorkspace=async function(id){
   if(!currentAdmin||!roles.includes(currentAdmin.app_metadata?.cep_role)){alert('Acesso restrito a perfis autorizados.');return}
+  if(id){try{localStorage.setItem('cep_last_admin_page',id)}catch(e){}}
   addShell();
   if(id==='workspaceProjects')return renderProjects();
   if(id==='workspaceLines')return renderLines();
