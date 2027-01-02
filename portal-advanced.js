@@ -3,7 +3,7 @@
  const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), href=u=>/^https?:[/][/]/i.test(String(u||''))?esc(u):'';
  const role=()=>currentAdmin?.app_metadata?.cep_role||'';
  const staff=()=>['admin','coordination','secretary','member','rapporteur','manager'].includes(role());
- const admin=()=>role()==='admin'; const canManagePublic=()=>['admin','coordination','secretary','manager'].includes(role());
+ const admin=()=>['admin','coordination'].includes(role()); const canManagePublic=()=>['admin','coordination','secretary','manager'].includes(role());
  const optionLabels={
   admin:'Administrador',coordination:'Coordenação',secretary:'Secretaria',member:'Membro',rapporteur:'Relator(a)',manager:'Gestor(a)',researcher:'Pesquisador(a)',collaborator:'Colaborador(a)',
   active:'Ativo',inactive:'Inativo',draft:'Rascunho',published:'Publicado',under_review:'Em análise',
@@ -415,10 +415,10 @@
   if(data?.error)throw new Error(data.error);
   const userRows=Array.isArray(data?.users)?data.users:[];
   const roleLabelsLocal={admin:'Administradora principal',coordination:'Coordenação',secretary:'Secretaria',member:'Membro da Comissão',rapporteur:'Relator(a)',manager:'Gestor(a)',researcher:'Pesquisador(a) · acesso bloqueado',collaborator:'Convidado(a) · acesso bloqueado','':'Sem perfil'};
-  const createRoles=isAdmin?['coordination','secretary','member','rapporteur','manager']:['secretary','member','rapporteur','manager'];
+  const createRoles=['coordination','secretary','member','rapporteur','manager'];
   const createRoleOptions=createRoles.map(r=>'<option value="'+r+'">'+roleLabelsLocal[r]+'</option>').join('');
   $('#workspaceBody').insertAdjacentHTML('beforeend',
-   '<p class="section-subtitle">Cadastre e mantenha as contas institucionais do portal. A administradora principal e os usuários com perfil de coordenação podem cadastrar e editar dados de acesso. Somente a administradora principal pode conceder ou alterar perfis de acesso e excluir contas.</p>'+
+   '<p class="section-subtitle">Cadastre e mantenha as contas institucionais do portal. A administradora principal e os usuários com perfil de coordenação podem cadastrar e editar dados de acesso. A coordenação e a administradora principal possuem os mesmos poderes de gestão. A conta da administradora principal não pode ser excluída nem ter seu perfil alterado.</p>'+
    '<form id="userAccountForm" class="card">'+
     '<h3 id="userFormTitle">Cadastrar usuário</h3><input id="user_id" type="hidden">'+
     '<div class="grid grid-2">'+
@@ -431,9 +431,9 @@
     '<div class="form-actions"><button type="button" id="userFormCancel" class="btn btn-outline btn-small" style="display:none">Cancelar edição</button><button id="userFormSubmit" class="btn btn-primary">Cadastrar usuário</button></div>'+
    '</form>'+
    '<div class="card" style="margin-top:16px"><h3>Contas cadastradas · '+userRows.length+'</h3>'+
-    '<p class="notice">Pesquisadores e convidados não possuem acesso ao ambiente restrito. A conta da administradora principal é protegida. A coordenação pode editar nome, e-mail e senha, mas não pode alterar perfis nem excluir contas.</p>'+
+    '<p class="notice">Pesquisadores e convidados não possuem acesso ao ambiente restrito. A conta da administradora principal é protegida. A coordenação pode gerenciar todos os cadastros e perfis. A conta da administradora principal pode ter nome, e-mail e senha atualizados, mas seu perfil e sua existência são protegidos.</p>'+
     '<div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail institucional</th><th>Perfil</th><th>Cadastro</th><th>Gerenciar</th></tr></thead><tbody>'+
-     (userRows.map(u=>'<tr'+(u.is_primary_admin?' style="background:#f1f6fa"':'')+'><td>'+esc(u.full_name||'—')+(u.is_primary_admin?'<div style="margin-top:5px"><strong style="color:#245477">Administradora principal · protegida</strong></div>':'')+'</td><td>'+esc(u.email||'—')+'</td><td>'+esc(roleLabelsLocal[u.cep_role]||u.cep_role||'Sem perfil')+'</td><td>'+(u.created_at&&!Number.isNaN(Date.parse(u.created_at))?new Date(u.created_at).toLocaleDateString('pt-BR'):'—')+'</td><td>'+(u.is_primary_admin?'<span>Conta protegida</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-outline btn-small" data-edit-user="'+esc(u.id)+'">Editar cadastro</button>'+(isAdmin?'<button type="button" class="btn btn-danger btn-small" data-delete-user="'+esc(u.id)+'" data-delete-email="'+esc(u.email||'')+'">Excluir conta</button>':'')+'</div>')+'</td></tr>').join('')||'<tr><td colspan="5">Nenhuma conta cadastrada.</td></tr>')+
+     (userRows.map(u=>'<tr'+(u.is_primary_admin?' style="background:#f1f6fa"':'')+'><td>'+esc(u.full_name||'—')+(u.is_primary_admin?'<div style="margin-top:5px"><strong style="color:#245477">Administradora principal · protegida</strong></div>':'')+'</td><td>'+esc(u.email||'—')+'</td><td>'+esc(roleLabelsLocal[u.cep_role]||u.cep_role||'Sem perfil')+'</td><td>'+(u.created_at&&!Number.isNaN(Date.parse(u.created_at))?new Date(u.created_at).toLocaleDateString('pt-BR'):'—')+'</td><td>'+(u.is_primary_admin?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-outline btn-small" data-edit-user="'+esc(u.id)+'">Editar dados</button><span>Perfil e exclusão protegidos</span></div>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-outline btn-small" data-edit-user="'+esc(u.id)+'">Editar cadastro</button><button type="button" class="btn btn-danger btn-small" data-delete-user="'+esc(u.id)+'" data-delete-email="'+esc(u.email||'')+'">Excluir conta</button></div>')+'</td></tr>').join('')||'<tr><td colspan="5">Nenhuma conta cadastrada.</td></tr>')+
     '</tbody></table></div></div>');
   const form=$('#userAccountForm'),roleSelect=$('#user_role'),password=$('#user_password');
   const resetUserForm=()=>{
@@ -462,7 +462,7 @@
    }catch(err){note('Não foi possível salvar o cadastro: '+(err?.message||'erro inesperado'),true);submit.disabled=false;submit.textContent=id?'Salvar alterações':'Cadastrar usuário'}
   };
   window.deleteUserAccount=async(id,email)=>{
-   if(!isAdmin){note('Somente a administradora principal pode excluir contas.',true);return}
+   if(!isAdmin){note('Acesso restrito à administradora principal e à coordenação.',true);return}
    if(id==="eb800dfb-fb57-4515-bbfb-2614170a622f"){note("A conta da administradora principal é protegida.",true);return}
    try{
     const typed=prompt("Para confirmar a exclusão da conta "+email+", digite EXCLUIR");
@@ -482,14 +482,13 @@
     const edit=event.target.closest('[data-edit-user]');
     if(edit){
      const u=userRows.find(x=>x.id===edit.dataset.editUser);if(!u)return;
-     if(u.is_primary_admin){note('A conta da administradora principal é protegida.',true);return}
      $('#user_id').value=u.id;$('#user_name').value=u.full_name||'';$('#user_email').value=u.email||'';
      $('#userFormTitle').textContent='Editar cadastro de usuário';$('#userFormSubmit').textContent='Salvar alterações';
      $('#userFormCancel').style.display='inline-flex';password.required=false;password.value='';password.placeholder='Nova senha (opcional)';
      $('#userPasswordHelp').textContent='Para manter a senha atual, deixe este campo em branco. A senha nunca é exibida.';
      const currentRole=u.cep_role||'';
      const legacy=currentRole&&!createRoles.includes(currentRole)?'<option value="'+esc(currentRole)+'">'+esc(roleLabelsLocal[currentRole]||currentRole)+' · perfil atual</option>':'';
-     roleSelect.innerHTML=(isAdmin?'<option value="">Manter perfil atual</option>':'')+legacy+createRoleOptions;roleSelect.value=isAdmin?'':(currentRole||createRoles[0]);roleSelect.required=false;roleSelect.disabled=!isAdmin;
+     roleSelect.innerHTML=(isAdmin?'<option value="">Manter perfil atual</option>':'')+legacy+createRoleOptions;roleSelect.value=(isAdmin&&!u.is_primary_admin)?'':(currentRole||createRoles[0]);roleSelect.required=false;roleSelect.disabled=!!u.is_primary_admin;
      form.scrollIntoView({behavior:'smooth',block:'start'});return;
     }
     const del=event.target.closest('[data-delete-user]');
