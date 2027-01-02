@@ -574,7 +574,7 @@ body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-dropdown{
   grid-template-columns:1fr!important;
   gap:2px!important;
 }
-body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-dropdown{display:grid!important}
+body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-dropdown{display:grid!important;visibility:visible!important;opacity:1!important}
 body:not(:has(#admin.active)) #publicNav .nav-dropdown .nav-link{
   display:block!important;
   width:100%!important;
