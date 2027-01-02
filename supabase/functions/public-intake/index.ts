@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
       const protocol = String(body.protocol || "").trim().toUpperCase();
       const email = String(body.email || "").trim().toLowerCase();
       if (!protocol || protocol.length > 80 || !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email)) return json({ error: "Informe um protocolo e e-mail válidos." }, 400);
-      const { data, error } = await admin.from("cep_submissions").select("protocol,status,created_at").eq("protocol", protocol).eq("researcher_email", email).maybeSingle();
+      const { data, error } = await admin.from("cep_submissions").select("protocol,status,created_at,documentary_status,researcher_message,documentary_completed_at").eq("protocol", protocol).eq("researcher_email", email).maybeSingle();
       if (error) return json({ error: "Não foi possível consultar o protocolo." }, 503);
       if (!data) return json({ record: null });
       // A ficha administrativa do projeto é a fonte atual para tramitação ética,
