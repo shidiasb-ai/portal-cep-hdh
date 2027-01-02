@@ -59,9 +59,11 @@ create policy cep_submission_review_events_staff_all
 
 drop policy if exists "CEP admins can read submissions" on public.cep_submissions;
 drop policy if exists "CEP admins can update submissions" on public.cep_submissions;
+drop policy if exists cep_submissions_staff_read on public.cep_submissions;
 create policy cep_submissions_staff_read
   on public.cep_submissions for select to authenticated
   using (public.cep_is_staff());
+drop policy if exists cep_submissions_staff_update on public.cep_submissions;
 create policy cep_submissions_staff_update
   on public.cep_submissions for update to authenticated
   using (public.cep_is_staff()) with check (public.cep_is_staff());
