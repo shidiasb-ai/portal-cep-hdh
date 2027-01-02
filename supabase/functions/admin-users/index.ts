@@ -33,7 +33,7 @@ Deno.serve(async(req:Request)=>{
    const email=String(body.email||"").trim().toLowerCase(),fullName=String(body.full_name||"").trim(),password=String(body.password||""),role=String(body.role||"");
    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"E-mail institucional inválido."},400);
    if(!fullName)return json({error:"Informe o nome completo."},400);
-   if(password.length<10)return json({error:"A senha inicial deve conter pelo menos 10 caracteres."},400);
+   if(password.length<6)return json({error:"A senha inicial deve conter pelo menos 6 caracteres."},400);
    if(!INTERNAL_ROLES.includes(role))return json({error:"Perfil inválido. Pesquisadores e convidados não recebem acesso ao portal."},400);
    const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:fullName},app_metadata:{cep_role:role}});
    if(createError)return json({error:createError.message},400);
@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
    if(!userId)return json({error:"Conta não informada."},400);
    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"E-mail institucional inválido."},400);
    if(!fullName)return json({error:"Informe o nome completo."},400);
-   if(password&&password.length<10)return json({error:"A nova senha deve conter pelo menos 10 caracteres."},400);
+   if(password&&password.length<10)return json({error:"A nova senha deve conter pelo menos 6 caracteres."},400);
    const {data:targetData,error:targetError}=await admin.auth.admin.getUserById(userId),target=targetData?.user;
    if(targetError||!target)return json({error:"Usuário não encontrado."},404);
    const changingRole=body.role!==undefined&&body.role!=="";
