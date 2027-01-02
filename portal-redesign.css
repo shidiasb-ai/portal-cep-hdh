@@ -503,3 +503,75 @@ body:not(:has(#admin.active)) > .footer{
   margin:0!important;
   position:relative!important;
 }
+
+
+/* Menu público expansível no fluxo da página, sem barra de rolagem. */
+body:not(:has(#admin.active)) > #publicNav,
+body:not(:has(#admin.active)) #publicNav{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:stretch!important;
+  overflow:visible!important;
+  overflow-x:visible!important;
+  overflow-y:visible!important;
+  height:auto!important;
+  max-height:none!important;
+  scrollbar-width:none!important;
+}
+body:not(:has(#admin.active)) #publicNav::-webkit-scrollbar{display:none!important}
+body:not(:has(#admin.active)) #publicNav .nav-group{display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;position:static!important}
+body:not(:has(#admin.active)) #publicNav .nav-group.open{
+  flex:1 0 100%!important;
+  width:100%!important;
+  display:grid!important;
+  grid-template-columns:minmax(150px,max-content) minmax(0,1fr)!important;
+  align-items:start!important;
+  background:#f7fafd!important;
+  border-top:1px solid #e5ebf1!important;
+  border-bottom:1px solid #e5ebf1!important;
+}
+body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-group-trigger{
+  align-self:start!important;
+  min-height:48px!important;
+  border-bottom:0!important;
+  color:#1e5aa8!important;
+}
+body:not(:has(#admin.active)) #publicNav .nav-dropdown,
+body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-dropdown{
+  position:static!important;
+  inset:auto!important;
+  display:none;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:8px 12px 12px!important;
+  border:0!important;
+  border-left:1px solid #dce4ec!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important;
+  gap:4px 8px!important;
+}
+body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-dropdown{display:grid!important}
+body:not(:has(#admin.active)) #publicNav .nav-dropdown .nav-link{
+  min-height:42px!important;
+  white-space:normal!important;
+  text-align:left!important;
+  border-radius:8px!important;
+  background:#fff!important;
+}
+@media(max-width:600px){
+  body:not(:has(#admin.active)) #publicNav .nav-group.open{
+    grid-template-columns:1fr!important;
+  }
+  body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-group-trigger{width:100%!important;text-align:left!important}
+  body:not(:has(#admin.active)) #publicNav .nav-group.open>.nav-dropdown{
+    border-left:0!important;
+    border-top:1px solid #dce4ec!important;
+    padding:8px!important;
+    grid-template-columns:1fr!important;
+  }
+}
