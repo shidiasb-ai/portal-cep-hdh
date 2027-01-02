@@ -424,7 +424,7 @@
   window.deleteUserAccount=async(id,email)=>{
     if(id==="eb800dfb-fb57-4515-bbfb-2614170a622f"){note("A conta da administradora principal é protegida.",true);return}
     try{
-      const typed=prompt("Para confirmar a exclusão da conta "+email+", digite EXCLUIR.\\n\\nA operação remove o acesso no Auth. Registros institucionais vinculados serão preservados e podem impedir a exclusão.");
+      const typed=prompt("Para confirmar a exclusão da conta "+email+", digite EXCLUIR");
       if(typed!=="EXCLUIR"){note("Exclusão cancelada.");return}
       note("Processando exclusão da conta…");
       const result=await sb.functions.invoke('admin-users',{body:{action:'delete',user_id:id}});
