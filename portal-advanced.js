@@ -407,50 +407,98 @@
  }
 
  async function users(){
-  page('advUsers','Usuários e permissões');
-  const isCoordination=role()==='coordination';
-  if(!admin()&&!isCoordination){$('#workspaceBody').insertAdjacentHTML('beforeend','<div class="notice">Acesso restrito à administradora principal e à coordenação.</div>');return}
-  $('#workspaceBody').insertAdjacentHTML('beforeend','<form id="inviteUserForm" class="card"><h3>Cadastrar pesquisador ou colaborador</h3><p class="section-subtitle">Envie um convite de acesso ao portal. A coordenação pode cadastrar usuários, mas não consultar contas nem alterar permissões.</p><div class="grid grid-3"><label class="field">E-mail institucional<input id="invite_email" type="email" required></label><label class="field">Perfil<select id="invite_role"><option value="researcher">Pesquisador(a)</option><option value="collaborator">Colaborador(a)</option></select></label><div style="display:flex;align-items:end"><button class="btn btn-primary">Enviar convite</button></div></div></form>');
-  $('#inviteUserForm').onsubmit=async e=>{e.preventDefault();const email=$('#invite_email').value.trim();const r=await sb.functions.invoke('admin-users',{body:{action:'invite',email,role:$('#invite_role').value}});if(r.error){note(r.error.message,true);return}if(r.data?.error){note(r.data.error,true);return}note('Convite enviado para '+email+'.');$('#inviteUserForm').reset()};
-  if(isCoordination){translateSelects($('#workspaceBody'));return}
+  page('advUsers','Cadastro de usuários');
+  const isAdmin=admin(),isCoordination=role()==='coordination';
+  if(!isAdmin&&!isCoordination){$('#workspaceBody').insertAdjacentHTML('beforeend','<div class="notice">Acesso restrito à administradora principal e à coordenação.</div>');return}
   const {data,error}=await sb.functions.invoke('admin-users',{body:{action:'list'}});
   if(error)throw error;
-  const roles=['','coordination','secretary','member','rapporteur','manager','researcher','collaborator'];
-  const roleLabelsLocal={'':'Sem perfil',admin:'Administrador',coordination:'Coordenação',secretary:'Secretaria',member:'Membro',rapporteur:'Relator(a)',manager:'Gestor(a)',researcher:'Pesquisador(a)',collaborator:'Colaborador(a)'};
+  if(data?.error)throw new Error(data.error);
   const userRows=Array.isArray(data?.users)?data.users:[];
-  $('#workspaceBody').insertAdjacentHTML('beforeend','<div class="card"><h3>Contas cadastradas · '+userRows.length+'</h3><p class="notice">A administradora principal está protegida. Seu perfil não pode ser alterado, desativado ou removido, e não é possível conceder outro perfil de administrador.</p><div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Cadastro</th><th>Último acesso</th><th>Perfil atual</th><th>Novo perfil</th><th>Gerenciar acesso</th></tr></thead><tbody>'+userRows.map(u=>'<tr'+(u.is_primary_admin?' style="background:#f1f6fa"':'')+'><td>'+esc(u.email||'—')+(u.is_primary_admin?'<div style="margin-top:5px"><strong style="color:#245477">Administradora principal · protegida</strong></div>':'')+'</td><td>'+(u.created_at&&!Number.isNaN(Date.parse(u.created_at))?new Date(u.created_at).toLocaleDateString('pt-BR'):'—')+'</td><td>'+(u.last_sign_in_at&&!Number.isNaN(Date.parse(u.last_sign_in_at))?new Date(u.last_sign_in_at).toLocaleString('pt-BR'):'—')+'</td><td>'+esc(roleLabelsLocal[u.cep_role]||'Sem perfil')+'</td><td>'+(u.is_primary_admin?'<span>Administrador (protegido)</span>':'<select id="role_'+esc(u.id)+'">'+roles.map(r=>'<option value="'+r+'" '+(r===(u.cep_role||'')?'selected':'')+'>'+roleLabelsLocal[r]+'</option>').join('')+'</select>')+'</td><td>'+(u.is_primary_admin?'<span aria-label="Conta protegida">—</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-outline btn-small" onclick="saveUserRole('+JSON.stringify(u.id)+')">Salvar perfil</button><button type="button" class="btn btn-danger btn-small" data-delete-user="'+esc(u.id)+'" data-delete-email="'+esc(u.email||'')+'">Excluir conta</button></div>')+'</td></tr>').join('')+'</tbody></table></div></div>');
-  translateSelects($('#workspaceBody'));installSectionSearch();
-  window.saveUserRole=async id=>{if(id==="eb800dfb-fb57-4515-bbfb-2614170a622f"){note("A conta da administradora principal é protegida.",true);return}const roleValue=$('#role_'+CSS.escape(id))?.value;if(roleValue===undefined)return;if(!confirm('Confirmar a alteração do perfil deste usuário?'))return;const r=await sb.functions.invoke('admin-users',{body:{action:'assign',user_id:id,role:roleValue}});if(r.error){note(r.error.message,true);return}if(r.data?.error){note(r.data.error,true);return}note('Perfil atualizado. O usuário deverá sair e entrar novamente para receber as novas permissões.');users()};
+  const roleLabelsLocal={admin:'Administradora principal',coordination:'Coordenação',secretary:'Secretaria',member:'Membro da Comissão',rapporteur:'Relator(a)',manager:'Gestor(a)',researcher:'Pesquisador(a) · acesso bloqueado',collaborator:'Convidado(a) · acesso bloqueado','':'Sem perfil'};
+  const createRoles=isAdmin?['coordination','secretary','member','rapporteur','manager']:['secretary','member','rapporteur','manager'];
+  const createRoleOptions=createRoles.map(r=>'<option value="'+r+'">'+roleLabelsLocal[r]+'</option>').join('');
+  $('#workspaceBody').insertAdjacentHTML('beforeend',
+   '<p class="section-subtitle">Cadastre e mantenha as contas institucionais do portal. A administradora principal e os usuários com perfil de coordenação podem cadastrar e editar dados de acesso. Somente a administradora principal pode conceder ou alterar perfis de acesso e excluir contas.</p>'+
+   '<form id="userAccountForm" class="card">'+
+    '<h3 id="userFormTitle">Cadastrar usuário</h3><input id="user_id" type="hidden">'+
+    '<div class="grid grid-2">'+
+     '<label class="field">Nome completo *<input id="user_name" required maxlength="160" autocomplete="name"></label>'+
+     '<label class="field">E-mail institucional *<input id="user_email" type="email" required autocomplete="off"></label>'+
+     '<label class="field">Senha <span style="font-weight:400;color:#718296">(mínimo de 10 caracteres)</span><input id="user_password" type="password" minlength="10" autocomplete="new-password" placeholder="Defina a senha inicial" required></label>'+
+     '<label class="field">Perfil de acesso<select id="user_role" required>'+createRoleOptions+'</select></label>'+
+    '</div>'+
+    '<p id="userPasswordHelp" class="section-subtitle">A senha inicial será definida no cadastro. Ela não será exibida posteriormente.</p>'+
+    '<div class="form-actions"><button type="button" id="userFormCancel" class="btn btn-outline btn-small" style="display:none">Cancelar edição</button><button id="userFormSubmit" class="btn btn-primary">Cadastrar usuário</button></div>'+
+   '</form>'+
+   '<div class="card" style="margin-top:16px"><h3>Contas cadastradas · '+userRows.length+'</h3>'+
+    '<p class="notice">Pesquisadores e convidados não possuem acesso ao ambiente restrito. A conta da administradora principal é protegida. A coordenação pode editar nome, e-mail e senha, mas não pode alterar perfis nem excluir contas.</p>'+
+    '<div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail institucional</th><th>Perfil</th><th>Cadastro</th><th>Gerenciar</th></tr></thead><tbody>'+
+     (userRows.map(u=>'<tr'+(u.is_primary_admin?' style="background:#f1f6fa"':'')+'><td>'+esc(u.full_name||'—')+(u.is_primary_admin?'<div style="margin-top:5px"><strong style="color:#245477">Administradora principal · protegida</strong></div>':'')+'</td><td>'+esc(u.email||'—')+'</td><td>'+esc(roleLabelsLocal[u.cep_role]||u.cep_role||'Sem perfil')+'</td><td>'+(u.created_at&&!Number.isNaN(Date.parse(u.created_at))?new Date(u.created_at).toLocaleDateString('pt-BR'):'—')+'</td><td>'+(u.is_primary_admin?'<span>Conta protegida</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-outline btn-small" data-edit-user="'+esc(u.id)+'">Editar cadastro</button>'+(isAdmin?'<button type="button" class="btn btn-danger btn-small" data-delete-user="'+esc(u.id)+'" data-delete-email="'+esc(u.email||'')+'">Excluir conta</button>':'')+'</div>')+'</td></tr>').join('')||'<tr><td colspan="5">Nenhuma conta cadastrada.</td></tr>')+
+    '</tbody></table></div></div>');
+  const form=$('#userAccountForm'),roleSelect=$('#user_role'),password=$('#user_password');
+  const resetUserForm=()=>{
+   form.reset();$('#user_id').value='';$('#userFormTitle').textContent='Cadastrar usuário';$('#userFormSubmit').textContent='Cadastrar usuário';
+   $('#userFormCancel').style.display='none';password.required=true;password.placeholder='Defina a senha inicial';password.value='';
+   $('#userPasswordHelp').textContent='A senha inicial será definida no cadastro. Ela não será exibida posteriormente.';
+   roleSelect.disabled=false;roleSelect.innerHTML=createRoleOptions;
+  };
+  $('#userFormCancel').addEventListener('click',resetUserForm);
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const id=$('#user_id').value,name=$('#user_name').value.trim(),email=$('#user_email').value.trim().toLowerCase(),newPassword=password.value;
+   if(!name||!email){note('Informe nome e e-mail institucional.',true);return}
+   if(!id&&!newPassword){note('Defina a senha inicial da conta.',true);return}
+   if(newPassword&&newPassword.length<10){note('A senha deve conter pelo menos 10 caracteres.',true);return}
+   const body={action:id?'update':'create',user_id:id||undefined,full_name:name,email};
+   if(newPassword)body.password=newPassword;
+   if(isAdmin)body.role=roleSelect.value;
+   const submit=$('#userFormSubmit');submit.disabled=true;submit.textContent=id?'Salvando alterações...':'Cadastrando...';
+   try{
+    const result=await sb.functions.invoke('admin-users',{body});
+    if(result.error)throw new Error(result.error.message||'Falha ao comunicar com o serviço de usuários.');
+    if(result.data?.error)throw new Error(result.data.error);
+    note(id?'Cadastro atualizado.':'Usuário cadastrado com sucesso.');
+    await users();
+   }catch(err){note('Não foi possível salvar o cadastro: '+(err?.message||'erro inesperado'),true);submit.disabled=false;submit.textContent=id?'Salvar alterações':'Cadastrar usuário'}
+  };
   window.deleteUserAccount=async(id,email)=>{
-    if(id==="eb800dfb-fb57-4515-bbfb-2614170a622f"){note("A conta da administradora principal é protegida.",true);return}
-    try{
-      const typed=prompt("Para confirmar a exclusão da conta "+email+", digite EXCLUIR");
-      if(typed!=="EXCLUIR"){note("Exclusão cancelada.");return}
-      note("Processando exclusão da conta…");
-      const result=await sb.functions.invoke('admin-users',{body:{action:'delete',user_id:id}});
-      if(result.error)throw new Error(result.error.message||"Falha ao comunicar com o serviço de usuários.");
-      if(result.data?.error)throw new Error(result.data.error);
-      note("Conta excluída. O histórico institucional foi preservado.");
-      await users();
-    }catch(error){
-      console.error("Falha ao excluir conta:",error);
-      note("Não foi possível excluir a conta: "+(error?.message||"erro inesperado"),true);
-    }
+   if(!isAdmin){note('Somente a administradora principal pode excluir contas.',true);return}
+   if(id==="eb800dfb-fb57-4515-bbfb-2614170a622f"){note("A conta da administradora principal é protegida.",true);return}
+   try{
+    const typed=prompt("Para confirmar a exclusão da conta "+email+", digite EXCLUIR");
+    if(typed!=="EXCLUIR"){note("Exclusão cancelada.");return}
+    note("Processando exclusão da conta…");
+    const result=await sb.functions.invoke('admin-users',{body:{action:'delete',user_id:id}});
+    if(result.error)throw new Error(result.error.message||"Falha ao comunicar com o serviço de usuários.");
+    if(result.data?.error)throw new Error(result.data.error);
+    note("Conta excluída. O histórico institucional foi preservado.");
+    await users();
+   }catch(err){note("Não foi possível excluir a conta: "+(err?.message||"erro inesperado"),true)}
   };
   const usersWorkspace=$('#workspaceBody');
   if(usersWorkspace){
-    if(window.__cepDeleteUserClick)usersWorkspace.removeEventListener('click',window.__cepDeleteUserClick);
-    window.__cepDeleteUserClick=event=>{
-      const button=event.target.closest('[data-delete-user]');
-      if(!button)return;
-      event.preventDefault();
-      event.stopPropagation();
-      window.deleteUserAccount(button.dataset.deleteUser,button.dataset.deleteEmail||'');
-    };
-    usersWorkspace.addEventListener('click',window.__cepDeleteUserClick);
+   if(window.__cepUserManagerClick)usersWorkspace.removeEventListener('click',window.__cepUserManagerClick);
+   window.__cepUserManagerClick=event=>{
+    const edit=event.target.closest('[data-edit-user]');
+    if(edit){
+     const u=userRows.find(x=>x.id===edit.dataset.editUser);if(!u)return;
+     if(u.is_primary_admin){note('A conta da administradora principal é protegida.',true);return}
+     $('#user_id').value=u.id;$('#user_name').value=u.full_name||'';$('#user_email').value=u.email||'';
+     $('#userFormTitle').textContent='Editar cadastro de usuário';$('#userFormSubmit').textContent='Salvar alterações';
+     $('#userFormCancel').style.display='inline-flex';password.required=false;password.value='';password.placeholder='Nova senha (opcional)';
+     $('#userPasswordHelp').textContent='Para manter a senha atual, deixe este campo em branco. A senha nunca é exibida.';
+     const currentRole=u.cep_role||'';
+     const legacy=currentRole&&!createRoles.includes(currentRole)?'<option value="'+esc(currentRole)+'">'+esc(roleLabelsLocal[currentRole]||currentRole)+' · perfil atual</option>':'';
+     roleSelect.innerHTML=legacy+createRoleOptions;roleSelect.value=currentRole||createRoles[0];roleSelect.disabled=!isAdmin;
+     form.scrollIntoView({behavior:'smooth',block:'start'});return;
+    }
+    const del=event.target.closest('[data-delete-user]');
+    if(del){event.preventDefault();event.stopPropagation();window.deleteUserAccount(del.dataset.deleteUser,del.dataset.deleteEmail||'')}
+   };
+   usersWorkspace.addEventListener('click',window.__cepUserManagerClick);
   }
-
-}
+  translateSelects($('#workspaceBody'));installSectionSearch();
+ }
 
 
  window.exportPortalProjects=async()=>{const {data,error}=await sb.from('cep_research_projects').select('protocol,title,ethics_status,institutional_status,execution_status,visibility,planned_start,planned_end,proposing_institution,thematic_area,research_type,created_at');if(error){note(error.message,true);return}const cols=['Protocolo','Título','Situação ética externa','Autorização institucional','Execução','Visibilidade','Início previsto','Término previsto','Instituição','Área temática','Tipo de estudo','Cadastro'];const keys=['protocol','title','ethics_status','institutional_status','execution_status','visibility','planned_start','planned_end','proposing_institution','thematic_area','research_type','created_at'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols,...(data||[]).map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='relatorio_pesquisas_hdh.csv';a.click();URL.revokeObjectURL(url)};
