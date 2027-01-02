@@ -7,10 +7,17 @@
  document.documentElement.classList.add('cep-booting');
  window.__cepBootDomReady=false;
  window.__cepBootSessionReady=false;
+ // Fail-safe: nunca manter o portal inteiro oculto se a restauração da sessão ou o Supabase demorar.
+ window.__cepBootFailsafe=setTimeout(()=>{
+  document.documentElement.classList.remove('cep-booting');
+  window.__cepBootReady=true;
+  console.warn('A inicialização da sessão excedeu o tempo limite; exibindo o portal em modo público.');
+ },5000);
  window.__cepTryReveal=function(){
   if(!window.__cepBootDomReady||!window.__cepBootSessionReady||window.__cepBootRevealScheduled)return;
   window.__cepBootRevealScheduled=true;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   clearTimeout(window.__cepBootFailsafe);
    document.documentElement.classList.remove('cep-booting');
    window.__cepBootReady=true;
   }));
