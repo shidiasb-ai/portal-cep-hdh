@@ -484,7 +484,7 @@ async function team(){
     '<div class="grid grid-2">'+
      '<label class="field">Nome completo *<input id="user_name" required maxlength="160" autocomplete="name"></label>'+
      '<label class="field">E-mail institucional *<input id="user_email" type="email" required autocomplete="off"></label>'+
-     '<label class="field">Senha <span style="font-weight:400;color:#718296">(mínimo de 10 caracteres)</span><input id="user_password" type="password" minlength="10" autocomplete="new-password" placeholder="Defina a senha inicial" required></label>'+
+     '<label class="field">Senha <span style="font-weight:400;color:#718296">(mínimo de 6 caracteres)</span><input id="user_password" type="password" minlength="6" autocomplete="new-password" placeholder="Defina a senha inicial" required></label>'+
      '<label class="field">Perfil de acesso<select id="user_role" required>'+createRoleOptions+'</select></label>'+
     '</div>'+
     '<p id="userPasswordHelp" class="section-subtitle">A senha inicial será definida no cadastro. Ela não será exibida posteriormente.</p>'+
@@ -508,7 +508,7 @@ async function team(){
    const id=$('#user_id').value,name=$('#user_name').value.trim(),email=$('#user_email').value.trim().toLowerCase(),newPassword=password.value;
    if(!name||!email){note('Informe nome e e-mail institucional.',true);return}
    if(!id&&!newPassword){note('Defina a senha inicial da conta.',true);return}
-   if(newPassword&&newPassword.length<10){note('A senha deve conter pelo menos 10 caracteres.',true);return}
+   if(newPassword&&newPassword.length<6){note('A senha deve conter pelo menos 6 caracteres.',true);return}
    const body={action:id?'update':'create',user_id:id||undefined,full_name:name,email};
    if(newPassword)body.password=newPassword;
    if(!id||(isAdmin&&roleSelect.value&&id!=="eb800dfb-fb57-4515-bbfb-2614170a622f"))body.role=roleSelect.value;
