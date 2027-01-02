@@ -600,10 +600,10 @@
     if(b&&l.data?.length)b.insertAdjacentHTML('beforeend','<section class="card" style="grid-column:1/-1"><h3>Linhas de pesquisa ativas</h3>'+l.data.map(x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.description||x.objectives||'')+'</p>').join('')+'</section>');
    }
    if(id==='eventos'||id==='agenda'){
-    const t=await sb.from('cep_trainings').select('title,description,format,starts_at,registration_url,materials_url').eq('published',true).order('starts_at',{ascending:true});
+    const t=await sb.from('cep_trainings').select('title,description,format,starts_at,registration_url').eq('published',true).order('starts_at',{ascending:true});
     if(t.error)throw t.error;
-    const items=(t.data||[]).map(x=>({title:x.title,description:x.description,period:x.starts_at?new Date(x.starts_at).toLocaleString('pt-BR'):'Data a confirmar',url:x.registration_url,extra:x.materials_url,format:x.format}));
-    const html=cards(items,x=>'<article class="card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.format||'')+' · '+esc(x.period)+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Inscrições / informações</a>':'')+(href(x.extra)?'<p><a class="card-link" target="_blank" rel="noopener" href="'+href(x.extra)+'">Materiais</a></p>':'')+'</article>','Não há eventos ou capacitações publicados no momento.');
+    const items=(t.data||[]).map(x=>({title:x.title,description:x.description,period:x.starts_at?new Date(x.starts_at).toLocaleString('pt-BR'):'Data a confirmar',url:x.registration_url,format:x.format}));
+    const html=cards(items,x=>'<article class="card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.format||'')+' · '+esc(x.period)+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Mais informações</a>':'')+(href(x.extra)?'<p><a class="card-link" target="_blank" rel="noopener" href="'+href(x.extra)+'">Materiais</a></p>':'')+'</article>','Não há eventos ou capacitações publicados no momento.');
     const b=$(id==='agenda'?'#publicAgenda':'#publicEvents');if(b)b.innerHTML=html;
    }
    if(id==='linhas'){
