@@ -39,6 +39,34 @@
  }
  function formHtml(def){return '<form id="workspaceForm" class="card" style="margin:16px 0"><h3>Novo registro</h3><div class="grid grid-2">'+def.fields.map(fieldHtml).join('')+'</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" type="submit">Salvar registro</button><button class="btn btn-outline" type="reset">Limpar</button></div><div id="workspaceMessage" class="message"></div></form>'}
  function valOf(f){const [k,,type]=f;let v=$('#wf_'+k)?.value??'';if(type==='datetime-local'&&v)v=new Date(v).toISOString();if(k==='published')v=v==='true';if(['related_topics','sectors','authors','themes'].includes(k))v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='authors')v=v.map(name=>({name}));return v||null}
+ async function renderLines(){
+  const id='workspaceLines',d=defs[id];setPage(id,d.title);
+  const labelFor=k=>String(k).replace(/_/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+  const displayValue=v=>{
+   if(v===null||v===undefined||v==='')return '—';
+   if(Array.isArray(v))return v.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(', ');
+   if(typeof v==='object')return JSON.stringify(v,null,2);
+   if(typeof v==='boolean')return v?'Sim':'Não';
+   return String(v);
+  };
+  try{
+   const data=await rows(d.table,'name');
+   const cards=data.map((r,index)=>{
+    const all=Object.entries(r).map(([k,v])=>'<div style="padding:9px 0;border-bottom:1px solid #e8edf2"><strong>'+esc(labelFor(k))+'</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">'+esc(displayValue(v))+'</div></div>').join('');
+    const summary=[r.name,r.description,r.objectives].filter(Boolean).map(esc).join(' · ');
+    const searchable=Object.entries(r).map(([k,v])=>k+' '+(typeof v==='object'?JSON.stringify(v):String(v??''))).join(' ').toLocaleLowerCase('pt-BR');
+    return '<article class="card line-record" data-line-search="'+esc(searchable)+'" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap"><div><h3 style="margin:0 0 6px">'+esc(r.name||'Linha sem nome')+'</h3><p style="margin:0;color:#61758a">'+(summary||'Sem descrição cadastrada')+'</p></div><span class="badge">'+esc(optionLabels[r.status]||r.status||'Sem situação')+'</span></div><details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:#315a78">Ver todas as informações cadastradas</summary><div style="margin-top:10px">'+all+'</div></details></article>';
+   }).join('');
+   $('#workspaceBody').innerHTML='<h2 class="section-title">Linhas de pesquisa</h2><p class="section-subtitle">Cadastro e consulta centralizados. A busca considera todos os campos e valores registrados em cada linha.</p>'+formHtml(d)+'<section class="card" style="margin-top:18px"><label class="field" for="lineSearch"><strong>Buscar linhas de pesquisa</strong><input id="lineSearch" type="search" placeholder="Pesquise por nome, descrição, objetivo, tema, setor, situação ou qualquer informação cadastrada..." style="width:100%;margin-top:8px"></label><p id="lineSearchCount" class="muted" aria-live="polite">'+data.length+' linha(s) cadastrada(s)</p><div id="lineRecords">'+(cards||'<p>Nenhuma linha de pesquisa cadastrada.</p>')+'</div></section>';
+   const search=$('#lineSearch'),list=$('#lineRecords'),count=$('#lineSearchCount');
+   search.addEventListener('input',()=>{
+    const q=search.value.trim().toLocaleLowerCase('pt-BR');let visible=0;
+    list.querySelectorAll('.line-record').forEach(card=>{const show=!q||(card.dataset.lineSearch||'').includes(q);card.style.display=show?'':'none';if(show)visible++});
+    count.textContent=visible+' de '+data.length+' linha(s) encontrada(s)';
+   });
+   $('#workspaceForm').addEventListener('submit',async e=>{e.preventDefault();const payload={};d.fields.forEach(f=>{const v=valOf(f);if(['related_topics','sectors'].includes(f[0]))payload[f[0]]=String(v||'').split(',').map(x=>x.trim()).filter(Boolean);else payload[f[0]]=v});const {error}=await sb.from(d.table).insert(payload);if(error){msg('Não foi possível salvar: '+error.message,true);return}msg('Linha de pesquisa cadastrada com sucesso.');renderLines()});
+  }catch(e){$('#workspaceBody').innerHTML='<div class="card"><h3>Não foi possível carregar Linhas de pesquisa</h3><p>'+esc(e.message)+'</p></div>'}
+ }
  async function renderGeneric(id){
   const d=defs[id];setPage(id,d.title);
   try{
@@ -96,6 +124,7 @@
   if(!currentAdmin||!roles.includes(currentAdmin.app_metadata?.cep_role)){alert('Acesso restrito a perfis autorizados.');return}
   addShell();
   if(id==='workspaceProjects')return renderProjects();
+  if(id==='workspaceLines')return renderLines();
   if(id==='workspaceAdmin')return renderAdmin();
   if(!defs[id])return;
   return renderGeneric(id);
