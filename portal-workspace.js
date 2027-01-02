@@ -41,7 +41,7 @@
  function valOf(f){const [k,,type]=f;let v=$('#wf_'+k)?.value??'';if(type==='datetime-local'&&v)v=new Date(v).toISOString();if(k==='published')v=v==='true';if(['related_topics','sectors','authors','themes'].includes(k))v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='authors')v=v.map(name=>({name}));return v||null}
  async function renderLines(){
   const id='workspaceLines',d=defs[id];setPage(id,d.title);
-  const labelFor=k=>String(k).replace(/_/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+  const labelFor=k=>String(k).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   const displayValue=v=>{
    if(v===null||v===undefined||v==='')return '—';
    if(Array.isArray(v))return v.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(', ');
