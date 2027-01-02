@@ -48,6 +48,24 @@
  async function refreshNotificationBell(){if(!currentAdmin?.id)return;const badge=$('#cepNotifCount'),list=$('#cepNotifList');if(!badge)return;const [count,items]=await Promise.all([sb.from('cep_notifications').select('id',{count:'exact',head:true}).eq('user_id',currentAdmin.id).is('read_at',null),list?sb.from('cep_notifications').select('id,title,body,category,target_url,read_at,created_at').eq('user_id',currentAdmin.id).order('created_at',{ascending:false}).limit(12):Promise.resolve({data:null,error:null})]);if(count.error){console.warn(count.error);return}badge.textContent=count.count>99?'99+':String(count.count||'');badge.hidden=!(count.count>0);if(list&&!items.error)list.innerHTML=(items.data||[]).length?items.data.map(n=>'<article class="cep-notif-item '+(!n.read_at?'unread':'')+'"><strong>'+esc(n.title)+'</strong><p>'+esc(n.body)+'</p><div class="cep-notif-actions"><small>'+esc(notificationDate(n.created_at))+'</small>'+(n.read_at?'<small>Lida</small>':'<button type="button" data-notif-read="'+esc(n.id)+'">Marcar como lida</button>')+'</div>'+(href(n.target_url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(n.target_url)+'">Acessar referência</a>':'')+'</article>').join(''):'<div class="cep-notif-empty">Você não tem notificações.</div>'}
  function installNotificationBell(){if(!currentAdmin?.id)return;const account=$('.admin-account');if(!account)return;notificationStyle();if(!$('#cepNotificationWrap')){const w=document.createElement('div');w.id='cepNotificationWrap';w.className='cep-notif-wrap';w.innerHTML='<button type="button" class="cep-notif-trigger" id="cepNotifToggle" aria-label="Abrir notificações" aria-expanded="false" title="Notificações">&#128276;<span id="cepNotifCount" class="cep-notif-count" hidden></span></button><section class="cep-notif-panel" id="cepNotifPanel" aria-label="Notificações"><header class="cep-notif-head"><strong>Notificações</strong><button type="button" id="cepNotifMarkAll">Marcar todas como lidas</button></header><div id="cepNotifList"><div class="cep-notif-empty">Carregando…</div></div></section>';account.insertBefore(w,account.firstChild)}if(!window.__cepNotificationHandlers){window.__cepNotificationHandlers=true;window.addEventListener('focus',refreshNotificationBell);document.addEventListener('click',async e=>{const t=e.target.closest?.('#cepNotifToggle');if(t){const p=$('#cepNotifPanel'),open=!p.classList.contains('open');p.classList.toggle('open',open);t.setAttribute('aria-expanded',String(open));if(open)await refreshNotificationBell();return}const m=e.target.closest?.('[data-notif-read]');if(m){m.disabled=true;const r=await sb.from('cep_notifications').update({read_at:new Date().toISOString()}).eq('id',m.dataset.notifRead).eq('user_id',currentAdmin.id);if(r.error){m.disabled=false;alert(r.error.message);return}await refreshNotificationBell();return}if(e.target.closest?.('#cepNotifMarkAll')){const r=await sb.from('cep_notifications').update({read_at:new Date().toISOString()}).eq('user_id',currentAdmin.id).is('read_at',null);if(r.error)alert(r.error.message);await refreshNotificationBell();return}if(!e.target.closest?.('#cepNotificationWrap'))$('#cepNotifPanel')?.classList.remove('open')})}if(window.__cepNotificationUser!==currentAdmin.id){window.__cepNotificationUser=currentAdmin.id;refreshNotificationBell()}}
 
+ // Instala o sino assim que a sessão administrativa é montada, inclusive no painel inicial.
+ // Antes, a instalação só ocorria ao abrir uma seção do menu avançado.
+ function observeAdminHeaderForNotifications(){
+  if(window.__cepNotificationHeaderObserver)return;
+  const start=()=>{
+   if(!document.body)return;
+   const observer=new MutationObserver(()=>{
+    if(currentAdmin?.id&&document.querySelector('.admin-account')&&!document.querySelector('#cepNotificationWrap'))installNotificationBell();
+   });
+   observer.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
+   window.__cepNotificationHeaderObserver=observer;
+   if(currentAdmin?.id)installNotificationBell();
+  };
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
+ }
+ observeAdminHeaderForNotifications();
+
+
  const shell=()=>{
   installNotificationBell();
   if(['researcher','collaborator'].includes(role()))return;
