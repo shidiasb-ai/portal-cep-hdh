@@ -157,7 +157,7 @@
   const statusLabels={pending:'Pendente',contacted:'Contato realizado',responded:'Respondeu',no_response:'Sem retorno'};
   const ethicsOptions=[['not_applicable','Não se aplica'],['not_submitted','Não submetida'],['submitted','Submetida'],['under_review','Em avaliação'],['approved','Aprovada'],['rejected','Não aprovada']];
   const institutionalOptions=[['not_requested','Não solicitada'],['requested','Solicitada'],['in_analysis','Em análise'],['adjustments','Aguardando ajustes'],['authorized','Autorizada'],['denied','Indeferida']];
-  const executionOptions=[['draft','Rascunho'],['planned','Planejada'],['in_progress','Em execução'],['suspended','Suspensa'],['completed','Concluída']];
+  const executionOptions=[['draft','Rascunho'],['planned','Planejada'],['in_progress','Em execução'],['suspended','Suspensa']];
   const selectField=(name,label,options,current)=>{const opts=options.slice();if(current&&!opts.some(x=>x[0]===current))opts.unshift([current,current]);return '<label class="field">'+label+'<select name="'+name+'">'+opts.map(x=>'<option value="'+escHtml(x[0])+'" '+(current===x[0]?'selected':'')+'>'+escHtml(x[1])+'</option>').join('')+'</select></label>'};
   async function load(){
    const competence=$('#monthlyWorkCompetence').value;
@@ -208,7 +208,7 @@
   }
 
   function renderChangeClosure(){
-   const host=$('#projectChangeClosure');if(!host)return;
+   const host=$('#projectChangeClosure');if(!host)return;if(!projects.length){host.innerHTML='<div class="notice warning"><strong>Não há pesquisas cadastradas para acompanhar.</strong><p>Cadastre a pesquisa na área Cadastro de pesquisas. Depois disso, o acompanhamento mensal, as alterações e os encerramentos ficarão disponíveis nesta mesma tela.</p><button type="button" class="btn btn-primary btn-small" onclick="openWorkspace(\'workspaceProjects\')">Cadastrar pesquisa</button></div>';return}
    const projectOptions=projects.map(p=>'<option value="'+escHtml(p.id)+'">'+escHtml(p.protocol||'Sem protocolo')+' · '+escHtml(p.title||'Pesquisa sem título')+'</option>').join('');
    const updateLabels={progress_report:'Relatório parcial',amendment:'Emenda / alteração',incident:'Intercorrência',extension:'Prorrogação',suspension:'Suspensão',resumption:'Retomada',deviation:'Desvio de protocolo',other:'Outro'};
    const updatesHtml=projectUpdates.map(u=>'<article style="padding:12px 0;border-bottom:1px solid #e5ebf0"><strong>'+escHtml(u.title)+'</strong> · '+escHtml(updateLabels[u.update_type]||u.update_type)+' · '+escHtml(u.status)+'<p style="margin:5px 0">'+escHtml(projects.find(p=>p.id===u.project_id)?.title||'Pesquisa não identificada')+' · '+escHtml(u.effective_date||'')+'</p><p style="margin:0">'+escHtml(u.description||'')+'</p></article>').join('')||'<p>Nenhuma alteração ou ocorrência registrada.</p>';
