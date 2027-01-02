@@ -13,7 +13,7 @@
  function addShell(){
   const side=$('.sidebar'); if(side&&!$('#workspaceNav')){
    const group=document.createElement('div');group.id='workspaceNav';group.innerHTML='<div style="padding:18px 14px 6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#71869a">GESTÃO CIENTÍFICA</div>'+
-   [['workspaceProjects','▤ Pesquisas · ficha única'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceProduction','▧ Produção científica'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
+   [['workspaceProjects','▤ Cadastro de pesquisas'],['workspaceResearchCatalog','▤ Pesquisas cadastradas'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceProduction','▧ Produção científica'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    side.appendChild(group);
   }
   const adminMain=$('.admin-main');if(adminMain&&!$('#workspacePages'))adminMain.insertAdjacentHTML('beforeend','<div id="workspacePages" class="admin-content" style="display:none"><div id="workspaceBody"></div></div>');
@@ -86,6 +86,21 @@
    });
   }catch(e){$('#workspaceBody').innerHTML='<div class="card"><h3>Não foi possível carregar '+d.title+'</h3><p>'+esc(e.message)+'</p></div>'}
  }
+ async function renderResearchCatalog(){
+  setPage('workspaceResearchCatalog','Pesquisas cadastradas');
+  try{
+   const [projects,lines]=await Promise.all([rows('cep_research_projects','title'),rows('cep_research_lines','name')]);
+   const lineNames=new Map(lines.map(line=>[line.id,line.name]));
+   const sorted=projects.slice().sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'pt-BR',{sensitivity:'base'}));
+   const renderRows=list=>list.map(p=>'<tr data-research-item data-search="'+esc([p.title,p.protocol,p.ethics_status,p.institutional_status,p.execution_status,lineNames.get(p.research_line_id)||'Sem linha de pesquisa'].join(' ').toLocaleLowerCase('pt-BR'))+'"><td><strong>'+esc(p.title||'Pesquisa sem título')+'</strong></td><td>'+esc(p.protocol||'—')+'</td><td>'+esc(lineNames.get(p.research_line_id)||'Sem linha de pesquisa')+'</td><td>'+esc(optionLabels[p.ethics_status]||p.ethics_status||'—')+'</td><td>'+esc(optionLabels[p.institutional_status]||p.institutional_status||'—')+'</td><td><button type="button" class="btn btn-outline btn-small" onclick="openProjectRecord('+JSON.stringify(p.id)+')">Abrir ficha</button></td></tr>').join('');
+   const groups=[...new Set(sorted.map(p=>p.research_line_id||'__none__'))].sort((a,b)=>String(a==='__none__'?'Sem linha de pesquisa':lines.find(x=>x.id===a)?.name||'').localeCompare(String(b==='__none__'?'Sem linha de pesquisa':lines.find(x=>x.id===b)?.name||''),'pt-BR',{sensitivity:'base'}));
+   const grouped=groups.map(key=>{const items=sorted.filter(p=>(p.research_line_id||'__none__')===key);return '<section class="card research-line-group" style="margin:14px 0"><h3>'+esc(key==='__none__'?'Sem linha de pesquisa':lines.find(x=>x.id===key)?.name||'Linha não identificada')+' <small style="font-weight:500;color:#718296">('+items.length+')</small></h3><div class="table-wrap"><table><thead><tr><th>Pesquisa</th><th>Protocolo HDH</th><th>Linha de pesquisa</th><th>Tramitação ética</th><th>Autorização HDH</th><th>Ficha</th></tr></thead><tbody>'+renderRows(items)+'</tbody></table></div></section>'}).join('');
+   $('#workspaceBody').innerHTML='<h2 class="section-title">Pesquisas cadastradas</h2><p class="section-subtitle">Consulta centralizada de todas as pesquisas registradas. A listagem é organizada alfabeticamente pelo título e pode ser agrupada por linha de pesquisa. Abra a ficha para consultar os dados e o acompanhamento de cada projeto.</p><section class="card"><div class="toolbar"><input id="researchCatalogSearch" type="search" placeholder="Buscar por título, protocolo ou situação..." aria-label="Buscar pesquisas"><select id="researchCatalogGrouping" aria-label="Organização da lista" style="padding:11px;border:1px solid #e3eaf0;border-radius:9px"><option value="alpha">Ordem alfabética</option><option value="line">Agrupar por linha de pesquisa</option></select></div><p id="researchCatalogCount" class="muted">'+projects.length+' pesquisa(s) cadastrada(s)</p><div id="researchCatalogList">'+(projects.length?'<div class="table-wrap" id="researchAlpha"><table><thead><tr><th>Pesquisa</th><th>Protocolo HDH</th><th>Linha de pesquisa</th><th>Tramitação ética</th><th>Autorização HDH</th><th>Ficha</th></tr></thead><tbody>'+renderRows(sorted)+'</tbody></table></div><div id="researchGrouped" style="display:none">'+grouped+'</div>':'<div class="empty">Nenhuma pesquisa cadastrada até o momento.</div>')+'</div></section>';
+   const search=$('#researchCatalogSearch'),mode=$('#researchCatalogGrouping'),list=$('#researchCatalogList'),count=$('#researchCatalogCount');
+   const apply=()=>{const q=search.value.trim().toLocaleLowerCase('pt-BR'),groupedMode=mode.value==='line',alpha=$('#researchAlpha'),groupsBox=$('#researchGrouped');if(alpha)alpha.style.display=groupedMode?'none':'';if(groupsBox)groupsBox.style.display=groupedMode?'':'none';let visible=0;list.querySelectorAll('[data-research-item]').forEach(row=>{const show=!q||(row.dataset.search||'').includes(q);row.style.display=show?'':'none';if(show)visible++});list.querySelectorAll('.research-line-group').forEach(group=>{group.style.display=group.querySelector('[data-research-item]:not([style*="display: none"])')?'':'none'});count.textContent=visible+' de '+projects.length+' pesquisa(s) encontrada(s)';};
+   search.addEventListener('input',apply);mode.addEventListener('change',apply);
+  }catch(e){$('#workspaceBody').innerHTML='<div class="card"><h3>Não foi possível carregar as pesquisas cadastradas</h3><p>'+esc(e.message)+'</p></div>'}
+ }
  async function renderProjects(){
   setPage('workspaceProjects','Pesquisas · ficha única');
   try{
@@ -132,6 +147,7 @@
   if(id){try{localStorage.setItem('cep_last_admin_page',id)}catch(e){}}
   addShell();
   if(id==='workspaceProjects')return renderProjects();
+  if(id==='workspaceResearchCatalog')return renderResearchCatalog();
   if(id==='workspaceLines')return renderLines();
   if(id==='workspaceAdmin')return renderAdmin();
   if(!defs[id])return;
