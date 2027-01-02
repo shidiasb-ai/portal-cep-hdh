@@ -451,7 +451,7 @@
    if(newPassword&&newPassword.length<10){note('A senha deve conter pelo menos 10 caracteres.',true);return}
    const body={action:id?'update':'create',user_id:id||undefined,full_name:name,email};
    if(newPassword)body.password=newPassword;
-   if(isAdmin)body.role=roleSelect.value;
+   if(!id||isAdmin)body.role=roleSelect.value;
    const submit=$('#userFormSubmit');submit.disabled=true;submit.textContent=id?'Salvando alterações...':'Cadastrando...';
    try{
     const result=await sb.functions.invoke('admin-users',{body});
