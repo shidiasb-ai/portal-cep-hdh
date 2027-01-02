@@ -27,7 +27,7 @@
    const seen=new Set();group.querySelectorAll('[data-workspace]').forEach(el=>{if(seen.has(el.dataset.workspace))el.remove();else seen.add(el.dataset.workspace)});
   }
   const accessRole=currentAdmin?.app_metadata?.cep_role||'';
-  if(!['admin','coordination'].includes(accessRole))['workspaceUsers','workspaceCommittee','workspaceMessages'].forEach(id=>{const el=$('.sidebar [data-workspace="'+id+'"]');if(el)el.style.display='none'});
+  if(!['admin','coordination'].includes(accessRole))['workspaceUsers','workspaceCommittee'].forEach(id=>{const el=$('.sidebar [data-workspace="'+id+'"]');if(el)el.style.display='none'});if(!['admin','coordination','secretary','manager'].includes(accessRole))['workspaceMessages','workspaceResearchers'].forEach(id=>{const el=$('.sidebar [data-workspace="'+id+'"]');if(el)el.style.display='none'});
   if(!['admin','coordination','secretary','manager'].includes(accessRole)){const el=$('.sidebar [data-workspace="workspacePublic"]');if(el)el.style.display='none'}
   document.querySelectorAll('.sidebar [data-tab]:not([data-tab="dashboard"])').forEach(el=>el.style.display='none');
   const oldControlNav=$('#advNav');if(oldControlNav)oldControlNav.remove();
@@ -240,6 +240,7 @@
 
  window.openWorkspace=async function(id){
   if(!currentAdmin||!roles.includes(currentAdmin.app_metadata?.cep_role)){alert('Acesso restrito a perfis autorizados.');return}
+  const accessRole=currentAdmin.app_metadata?.cep_role||'';if(['workspaceMessages','workspaceResearchers'].includes(id)&&!['admin','coordination','secretary','manager'].includes(accessRole)){alert('Esta área é restrita à Administração, Coordenação, Secretaria e Gestão.');return}
   if(id){try{localStorage.setItem('cep_last_admin_page',id)}catch(e){}}
   addShell();
   if(id==='workspaceMonthlyTracking'||id==='workspaceFollowup')return renderMonthlyTracking();
