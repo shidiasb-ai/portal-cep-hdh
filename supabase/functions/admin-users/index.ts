@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
    if(!userId)return json({error:"Conta não informada."},400);
    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"E-mail institucional inválido."},400);
    if(!fullName)return json({error:"Informe o nome completo."},400);
-   if(password&&password.length<10)return json({error:"A nova senha deve conter pelo menos 6 caracteres."},400);
+   if(password&&password.length<6)return json({error:"A nova senha deve conter pelo menos 6 caracteres."},400);
    const {data:targetData,error:targetError}=await admin.auth.admin.getUserById(userId),target=targetData?.user;
    if(targetError||!target)return json({error:"Usuário não encontrado."},404);
    const changingRole=body.role!==undefined&&body.role!=="";
