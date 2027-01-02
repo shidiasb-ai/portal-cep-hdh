@@ -440,7 +440,7 @@
    form.reset();$('#user_id').value='';$('#userFormTitle').textContent='Cadastrar usuário';$('#userFormSubmit').textContent='Cadastrar usuário';
    $('#userFormCancel').style.display='none';password.required=true;password.placeholder='Defina a senha inicial';password.value='';
    $('#userPasswordHelp').textContent='A senha inicial será definida no cadastro. Ela não será exibida posteriormente.';
-   roleSelect.disabled=false;roleSelect.innerHTML=createRoleOptions;
+   roleSelect.disabled=false;roleSelect.required=true;roleSelect.innerHTML=createRoleOptions;
   };
   $('#userFormCancel').addEventListener('click',resetUserForm);
   form.onsubmit=async e=>{
@@ -451,7 +451,7 @@
    if(newPassword&&newPassword.length<10){note('A senha deve conter pelo menos 10 caracteres.',true);return}
    const body={action:id?'update':'create',user_id:id||undefined,full_name:name,email};
    if(newPassword)body.password=newPassword;
-   if(!id||isAdmin)body.role=roleSelect.value;
+   if(!id||(isAdmin&&roleSelect.value))body.role=roleSelect.value;
    const submit=$('#userFormSubmit');submit.disabled=true;submit.textContent=id?'Salvando alterações...':'Cadastrando...';
    try{
     const result=await sb.functions.invoke('admin-users',{body});
@@ -489,7 +489,7 @@
      $('#userPasswordHelp').textContent='Para manter a senha atual, deixe este campo em branco. A senha nunca é exibida.';
      const currentRole=u.cep_role||'';
      const legacy=currentRole&&!createRoles.includes(currentRole)?'<option value="'+esc(currentRole)+'">'+esc(roleLabelsLocal[currentRole]||currentRole)+' · perfil atual</option>':'';
-     roleSelect.innerHTML=legacy+createRoleOptions;roleSelect.value=currentRole||createRoles[0];roleSelect.disabled=!isAdmin;
+     roleSelect.innerHTML=(isAdmin?'<option value="">Manter perfil atual</option>':'')+legacy+createRoleOptions;roleSelect.value=isAdmin?'':(currentRole||createRoles[0]);roleSelect.required=false;roleSelect.disabled=!isAdmin;
      form.scrollIntoView({behavior:'smooth',block:'start'});return;
     }
     const del=event.target.closest('[data-delete-user]');
