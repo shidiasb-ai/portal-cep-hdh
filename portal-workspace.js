@@ -13,9 +13,10 @@
  function addShell(){
   const side=$('.sidebar'); if(side&&!$('#workspaceNav')){
    const group=document.createElement('div');group.id='workspaceNav';group.innerHTML='<div style="padding:18px 14px 6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#71869a">GESTÃO CIENTÍFICA</div>'+
-   [['workspaceProjects','▤ Cadastro de pesquisas'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceProduction','▧ Produção científica'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
+   [['workspaceProjects','▤ Cadastro de pesquisas'],['workspaceResearchers','♙ Pesquisadores'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceMonthlyTracking','◷ Acompanhamento mensal'],['workspaceProduction','▧ Produção científica'],['workspaceMeetings','▣ Reuniões e deliberações'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    side.appendChild(group);
   }
+  const legacyNav=$('#advNav');if(legacyNav){['advResearchers','advMeetings'].forEach(id=>{const el=legacyNav.querySelector('[data-adv="'+id+'"]');if(el)el.style.display='none'})}
   const adminMain=$('.admin-main');if(adminMain&&!$('#workspacePages'))adminMain.insertAdjacentHTML('beforeend','<div id="workspacePages" class="admin-content" style="display:none"><div id="workspaceBody"></div></div>');
  }
  function setPage(id,title){
@@ -142,10 +143,63 @@
   $('#workspaceBody').innerHTML='<h2 class="section-title">Administração institucional</h2><p class="section-subtitle">Composição, mandatos, perfis de acesso e rastreabilidade.</p><div class="grid grid-2"><form id="memberForm" class="card"><h3>Composição da Comissão</h3><label class="field">Nome completo<input id="mName" required></label><label class="field">E-mail<input id="mEmail" type="email"></label><label class="field">Função na Comissão<input id="mRole" required></label><label class="field">Início do mandato<input id="mStart" type="date"></label><label class="field">Fim do mandato<input id="mEnd" type="date"></label><button class="btn btn-primary">Cadastrar membro</button></form><div class="card"><h3>Membros cadastrados</h3>'+(!members?.length?'Nenhum membro cadastrado.':members.map(m=>'<p><b>'+esc(m.full_name)+'</b> · '+esc(m.role)+' · '+esc(m.status)+'</p>').join(''))+'</div></div><div class="card"><h3>Auditoria recente</h3>'+((logs||[]).map(l=>'<p>'+esc(l.created_at)+' · '+esc(l.action)+' · '+esc(l.table_name)+' · '+esc(l.record_id)+'</p>').join('')||'Nenhuma ação registrada ainda.')+'</div>';
   $('#memberForm').onsubmit=async e=>{e.preventDefault();const r=await sb.from('cep_committee_members').insert({full_name:$('#mName').value,email:$('#mEmail').value,role:$('#mRole').value,term_start:$('#mStart').value||null,term_end:$('#mEnd').value||null});if(r.error){msg(r.error.message,true);return}renderAdmin()};
  }
+
+ async function renderMonthlyTracking(){
+  const id='workspaceMonthlyTracking';setPage(id,'Acompanhamento mensal');
+  const escHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const monthNow=new Date().toISOString().slice(0,7);
+  $('#workspaceBody').innerHTML='<h2 class="section-title">Acompanhamento mensal das pesquisas</h2><p class="section-subtitle">Rotina operacional única para registrar, por competência, os contatos, retornos e atualizações de cada pesquisa. O histórico mensal é preservado.</p><div class="card"><label class="field">Competência<input id="monthlyWorkCompetence" type="month" value="'+monthNow+'"></label><p class="muted">Selecione o mês para consultar ou atualizar os registros correspondentes.</p><div id="monthlyWorkSummary" class="grid grid-4"></div><div id="monthlyWorkMessage" class="message" aria-live="polite"></div></div><div class="card"><label class="field">Buscar pesquisa<input id="monthlyWorkSearch" type="search" placeholder="Protocolo, título, pesquisador ou situação"></label><div id="monthlyWorkRows">Carregando...</div></div>';
+  const summary=$('#monthlyWorkSummary'),rowsBox=$('#monthlyWorkRows'),message=$('#monthlyWorkMessage');
+  const setMessage=(t,bad=false)=>{message.textContent=t;message.style.color=bad?'#b42318':'#26734d'};
+  let projects=[],records=[];
+  const statusLabels={pending:'Pendente',contacted:'Contato realizado',responded:'Respondeu',no_response:'Sem retorno'};
+  async function load(){
+   const competence=$('#monthlyWorkCompetence').value;
+   rowsBox.innerHTML='<p>Carregando registros...</p>';
+   const [pRes,mRes]=await Promise.all([sb.from('cep_research_projects').select('id,title,protocol,execution_status,ethics_status,institutional_status').order('title'),sb.from('cep_monthly_research_tracking').select('*').eq('competence',competence).order('created_at')]);
+   if(pRes.error||mRes.error){rowsBox.innerHTML='<p class="notice warning">Não foi possível carregar os dados: '+escHtml((pRes.error||mRes.error).message)+'</p>';return}
+   projects=pRes.data||[];records=mRes.data||[];
+   const counts={pending:0,contacted:0,responded:0,no_response:0};
+   projects.forEach(p=>{const list=records.filter(r=>r.project_id===p.id);const latest=list[list.length-1];const st=latest?.contact_status||'pending';counts[st]=(counts[st]||0)+1});
+   const done=counts.contacted+counts.responded+counts.no_response;
+   summary.innerHTML=[['Pesquisas',projects.length],['Registros realizados',done],['Pendentes',counts.pending],['Sem retorno',counts.no_response]].map(x=>'<div class="card"><small>'+x[0]+'</small><h2 style="font-size:25px;margin:8px 0">'+x[1]+'</h2></div>').join('');
+   renderRows();
+  }
+  function renderRows(){
+   const q=$('#monthlyWorkSearch').value.trim().toLocaleLowerCase('pt-BR');
+   rowsBox.innerHTML=projects.filter(p=>[p.title,p.protocol].join(' ').toLocaleLowerCase('pt-BR').includes(q)).map(p=>{
+    const list=records.filter(r=>r.project_id===p.id).sort((a,b)=>String(a.updated_at||a.created_at||'').localeCompare(String(b.updated_at||b.created_at||'')));
+    const record=list[list.length-1]||null,dup=list.length>1;
+    const val=k=>record?.[k]??'';
+    const status=val('contact_status')||'pending';
+    return '<details class="card" style="margin:12px 0"><summary style="cursor:pointer"><strong>'+escHtml(p.title||'Pesquisa sem título')+'</strong> · '+escHtml(p.protocol||'Sem protocolo')+' <span class="tag">'+escHtml(statusLabels[status]||status)+'</span></summary><div style="padding-top:14px">'+(dup?'<p class="notice warning">Há '+list.length+' registros nesta competência para esta pesquisa. O formulário atualizará o mais recente e preservará os anteriores.</p>':'')+'<form class="monthlyWorkForm" data-project="'+escHtml(p.id)+'" data-record="'+escHtml(record?.id||'')+'"><div class="grid grid-2"><label class="field">Situação do contato<select name="contact_status">'+Object.entries(statusLabels).map(([k,v])=>'<option value="'+k+'" '+(status===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label class="field">Data do contato<input name="contacted_at" type="date" value="'+escHtml(String(val('contacted_at')).slice(0,10))+'"></label><label class="field">Data da resposta<input name="response_at" type="date" value="'+escHtml(String(val('response_at')).slice(0,10))+'"></label><label class="field">Atividades do mês<textarea name="monthly_activities">'+escHtml(val('monthly_activities'))+'</textarea></label><label class="field">Atualização do cronograma<textarea name="timeline_update">'+escHtml(val('timeline_update'))+'</textarea></label><label class="field">Atualização ética<textarea name="ethics_update">'+escHtml(val('ethics_update'))+'</textarea></label><label class="field">Atualização institucional<textarea name="institutional_update">'+escHtml(val('institutional_update'))+'</textarea></label><label class="field">Produção científica<textarea name="scientific_production">'+escHtml(val('scientific_production'))+'</textarea></label><label class="field">Dificuldades / pendências<textarea name="issues">'+escHtml(val('issues'))+'</textarea></label><label class="field">Próximos passos<textarea name="next_steps">'+escHtml(val('next_steps'))+'</textarea></label><label class="field" style="grid-column:1/-1">Observações<textarea name="notes">'+escHtml(val('notes'))+'</textarea></label></div><div class="form-actions"><button class="btn btn-primary btn-small" type="submit">Salvar acompanhamento</button></div></form></div></details>';
+   }).join('')||'<p class="empty">Nenhuma pesquisa encontrada.</p>';
+   rowsBox.querySelectorAll('.monthlyWorkForm').forEach(form=>form.addEventListener('submit',saveRecord));
+  }
+  async function saveRecord(e){
+   e.preventDefault();const form=e.currentTarget,fd=new FormData(form),projectId=form.dataset.project,recordId=form.dataset.record;
+   const competence=$('#monthlyWorkCompetence').value;
+   const payload={project_id:projectId,competence,contact_status:String(fd.get('contact_status')||'pending'),contacted_at:fd.get('contacted_at')?new Date(fd.get('contacted_at')+'T12:00:00').toISOString():null,response_at:fd.get('response_at')?new Date(fd.get('response_at')+'T12:00:00').toISOString():null};
+   ['monthly_activities','timeline_update','ethics_update','institutional_update','scientific_production','issues','next_steps','notes'].forEach(k=>payload[k]=String(fd.get(k)||'').trim()||null);
+   if(!payload.contacted_at&&['contacted','responded','no_response'].includes(payload.contact_status))payload.contacted_at=new Date().toISOString();
+   if(!payload.response_at&&payload.contact_status==='responded')payload.response_at=new Date().toISOString();
+   const result=recordId?await sb.from('cep_monthly_research_tracking').update(payload).eq('id',recordId):await sb.from('cep_monthly_research_tracking').insert(payload);
+   if(result.error){setMessage('Não foi possível salvar: '+result.error.message,true);return}
+   setMessage('Acompanhamento salvo. O histórico das demais competências foi preservado.');
+   await load();
+  }
+  $('#monthlyWorkCompetence').addEventListener('change',load);
+  $('#monthlyWorkSearch').addEventListener('input',renderRows);
+  await load();
+ }
+
  window.openWorkspace=async function(id){
   if(!currentAdmin||!roles.includes(currentAdmin.app_metadata?.cep_role)){alert('Acesso restrito a perfis autorizados.');return}
   if(id){try{localStorage.setItem('cep_last_admin_page',id)}catch(e){}}
   addShell();
+  if(id==='workspaceMonthlyTracking')return renderMonthlyTracking();
+  if(id==='workspaceResearchers')return window.openAdvanced?.('advResearchers');
+  if(id==='workspaceMeetings')return window.openAdvanced?.('advMeetings');
   if(id==='workspaceProjects')return renderProjects();
   if(id==='workspaceResearchCatalog')return renderResearchCatalog();
   if(id==='workspaceLines')return renderLines();
@@ -154,7 +208,12 @@
   return renderGeneric(id);
  };
  const old=window.showAdmin;
- if(typeof old==='function')window.showAdmin=function(id,b){$('#workspacePages')?.classList.remove('active');if($('#workspacePages'))$('#workspacePages').style.display='none';document.querySelectorAll('.sidebar [data-adv],.sidebar [data-workspace]').forEach(x=>x.classList.remove('active'));old(id,b)};
+ if(typeof old==='function')window.showAdmin=function(id,b){
+  const routes={researches:'workspaceResearchCatalog',researchForm:'workspaceProjects',researchers:'workspaceResearchers',lines:'workspaceLines',production:'workspaceProduction',meetings:'workspaceMeetings',monthlyTracking:'workspaceMonthlyTracking'};
+  if(routes[id])return window.openWorkspace(routes[id]);
+  $('#workspacePages')?.classList.remove('active');if($('#workspacePages'))$('#workspacePages').style.display='none';
+  document.querySelectorAll('.sidebar [data-adv],.sidebar [data-workspace]').forEach(x=>x.classList.remove('active'));old(id,b)
+ };
  document.addEventListener('DOMContentLoaded',addShell);
  const observer=new MutationObserver(()=>{if($('#admin')?.classList.contains('active'))addShell()});
  observer.observe(document.documentElement,{childList:true,subtree:true});
