@@ -52,24 +52,36 @@
   const topbar=document.querySelector('.topbar');
   const adminActive=document.getElementById('admin')?.classList.contains('active');
   const existing=$('#cepPublicReturn');
-  if(!currentAdmin?.id||!adminActive){existing?.remove();return}
-  if(!topbar)return;
+  if(!currentAdmin?.id||!adminActive||!topbar){existing?.remove();return}
   let button=existing;
   if(!button){
    button=document.createElement('button');
-   button.type='button';
-   button.id='cepPublicReturn';
-   button.className='cep-public-return';
-   button.setAttribute('aria-label','Ir para a área pública');
-   button.title='Ir para a área pública';
+   button.type='button';button.id='cepPublicReturn';button.className='cep-public-return';
+   button.setAttribute('aria-label','Ir para a área pública');button.title='Ir para a área pública';
    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.8l8.5 6.7v9.2a.8.8 0 0 1-.8.8h-5.1v-6h-5.2v6H4.3a.8.8 0 0 1-.8-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
    button.addEventListener('click',()=>{if(typeof window.showPublic==='function')window.showPublic('inicio')});
   }
-  const bell=$('#cepNotificationWrap');
-  if(bell?.parentElement===topbar){if(button.previousElementSibling!==bell)bell.insertAdjacentElement('afterend',button)}
-  else {const access=$('#accessButton');if(access?.parentElement===topbar)access.insertAdjacentElement('beforebegin',button)}
+  const bell=$('#cepNotificationWrap'),access=$('#accessButton');
+  if(bell?.parentElement===topbar){if(button.parentElement!==topbar||button.previousElementSibling!==bell)bell.insertAdjacentElement('afterend',button)}
+  else if(access?.parentElement===topbar&&button.parentElement!==topbar)access.insertAdjacentElement('beforebegin',button);
  }
- const publicReturnStyle=()=>{if($('#cepPublicReturnStyles'))return;const s=document.createElement('style');s.id='cepPublicReturnStyles';s.textContent='.cep-public-return{width:34px;height:34px;flex:0 0 34px;display:inline-grid;place-items:center;margin:0 8px 0 2px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:9px;background:rgba(255,255,255,.09);color:#eef6fb;cursor:pointer;transition:background .18s,border-color .18s}.cep-public-return:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.55)}.cep-public-return svg{width:19px;height:19px;display:block}body:has(#admin.active) .topbar #accessButton{display:none!important}@media(max-width:520px){.cep-public-return{margin-right:4px;width:32px;height:32px;flex-basis:32px}}';document.head.appendChild(s)};
+ function syncTopbarSessionControls(){
+  const topbar=document.querySelector('.topbar'),adminActive=document.getElementById('admin')?.classList.contains('active');
+  let box=$('#cepTopbarAccount');
+  if(!currentAdmin?.id||!adminActive||!topbar){box?.remove();return}
+  if(!box){
+   box=document.createElement('div');box.id='cepTopbarAccount';box.className='cep-topbar-account';
+   box.innerHTML='<span class="cep-session-identity"><strong></strong><small></small></span><button type="button" class="btn btn-light btn-small" id="cepTopbarLogout">Sair</button>';
+   box.querySelector('#cepTopbarLogout').addEventListener('click',()=>{if(typeof window.logoutAdmin==='function')window.logoutAdmin()});
+  }
+  const roleName=roleLabels[role()]||'Usuário autorizado';
+  box.querySelector('strong').textContent=currentAdmin.email||'Conta autenticada';
+  box.querySelector('small').textContent=roleName+' · sessão ativa';
+  if(box.parentElement!==topbar)topbar.appendChild(box);
+ }
+ window.syncCepHeaderControls=()=>{syncPublicReturnButton();syncTopbarSessionControls()};
+
+ const publicReturnStyle=()=>{if($('#cepPublicReturnStyles'))return;const s=document.createElement('style');s.id='cepPublicReturnStyles';s.textContent='.cep-public-return{width:34px;height:34px;flex:0 0 34px;display:inline-grid;place-items:center;margin:0 8px 0 2px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:9px;background:rgba(255,255,255,.09);color:#eef6fb;cursor:pointer;transition:background .18s,border-color .18s}.cep-public-return:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.55)}.cep-public-return svg{width:19px;height:19px;display:block}.cep-topbar-account{display:flex;align-items:center;gap:10px;margin-left:8px}.cep-session-identity{display:flex;flex-direction:column;gap:2px;max-width:min(270px,28vw);color:#fff}.cep-session-identity strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cep-session-identity small{font-size:10px;color:#d9e8f2;white-space:nowrap}.topbar #accessButton{flex:0 0 auto}body:has(#admin.active) .topbar #accessButton{display:none!important}.admin-header .admin-account{display:none!important}@media(max-width:600px){.cep-session-identity{max-width:145px}.cep-topbar-account{gap:6px;margin-left:3px}.cep-topbar-account .btn{padding:7px 9px}}';document.head.appendChild(s)};
  publicReturnStyle();
  // Mantém o sino no cabeçalho institucional superior, ao lado do botão de e-mail e saída.
  function observeAdminHeaderForNotifications(){
@@ -82,9 +94,9 @@
      if(stale)stale.remove();
      return;
     }
-    if(document.querySelector('.topbar #accessButton')){if(document.querySelector('#cepNotificationWrap')?.nextElementSibling!==document.querySelector('#cepPublicReturn'))installNotificationBell();syncPublicReturnButton()}
+    if(document.querySelector('.topbar #accessButton')){if(currentAdmin?.id)installNotificationBell();syncPublicReturnButton();syncTopbarSessionControls()}
    });
-   observer.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
+   observer.observe(document.body,{childList:true,subtree:true});
    window.__cepNotificationHeaderObserver=observer;
    if(currentAdmin?.id){installNotificationBell();syncPublicReturnButton()}
   };
@@ -702,7 +714,7 @@ async function team(){
  }
  const legacyShowAdmin=window.showAdmin; window.showAdmin=function(id,b){if(id==='dashboard'){if(!staff()){alert('Acesso restrito.');return}shell();return window.openAdvanced('advDashboard')}if(id==='communications'){if(!canManagePublic()){alert('A publicação institucional é restrita aos perfis autorizados.');return}shell();return window.openAdvanced('advPublic')}return legacyShowAdmin?.(id,b)};
  const oldShowPublic=window.showPublic;
- window.showPublic=function(id,b){if(id&&id!=='admin'&&document.getElementById(id)){try{localStorage.setItem('cep_last_public_page',id)}catch(e){}}const result=oldShowPublic?.(id,b);if(['inicio','pesquisas-publicas','producao','eventos','comissao','linhas','pesquisadores-publicos','agenda','oportunidades','biblioteca','faq','pesquisador'].includes(id))publicLoad(id);return result};
+ window.showPublic=function(id,b){if(id&&id!=='admin'&&document.getElementById(id)){try{localStorage.setItem('cep_last_public_page',id)}catch(e){}}const result=oldShowPublic?.(id,b);syncPublicReturnButton();syncTopbarSessionControls();if(['inicio','pesquisas-publicas','producao','eventos','comissao','linhas','pesquisadores-publicos','agenda','oportunidades','biblioteca','faq','pesquisador'].includes(id))publicLoad(id);return result};
 
  const orig=window.openWorkspace;
  window.openWorkspace=function(id){if(['researcher','collaborator'].includes(role()))return window.openAdvanced('advResearcherPortal');if(id&&id.startsWith('adv'))return window.openAdvanced(id);return orig?.(id)};
