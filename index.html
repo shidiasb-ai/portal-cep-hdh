@@ -2,11 +2,30 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1"><script>
+(function(){
+ document.documentElement.classList.add('cep-booting');
+ window.__cepBootDomReady=false;
+ window.__cepBootSessionReady=false;
+ window.__cepTryReveal=function(){
+  if(!window.__cepBootDomReady||!window.__cepBootSessionReady||window.__cepBootRevealScheduled)return;
+  window.__cepBootRevealScheduled=true;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   document.documentElement.classList.remove('cep-booting');
+   window.__cepBootReady=true;
+  }));
+ };
+ document.addEventListener('DOMContentLoaded',()=>{
+  window.__cepBootDomReady=true;
+  window.__cepTryReveal();
+ },{once:true});
+})();
+</script>
 <link rel="stylesheet" href="./styles.css?v=3">
 <title>Portal de Pesquisa, Ética e Produção Científica | HDH</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+html.cep-booting{background:#f4f7fa}html.cep-booting body{visibility:hidden!important;opacity:0!important}html.cep-booting *,html.cep-booting *::before,html.cep-booting *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 :root{--navy:#102d46;--navy2:#174b68;--teal:#07877f;--teal2:#0ca69a;--ink:#203447;--muted:#718296;--line:#e3eaf0;--bg:#f3f7fa;--white:#fff;--shadow:0 12px 32px #183a5010;--radius:16px}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
 .topbar{background:linear-gradient(110deg,var(--navy),#155575);color:#fff;padding:14px clamp(16px,5vw,70px);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 4px 16px #102d4620}.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:46px;height:46px;border:1px solid #ffffff70;border-radius:15px;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.5px;background:#ffffff12}.brand strong,.brand small{display:block}.brand strong{font-size:13px;letter-spacing:.45px}.brand small{font-size:11px;opacity:.76;margin-top:4px}
@@ -466,7 +485,7 @@ function clearDateFilter(){document.getElementById('dateStart').value='';documen
 function renderDashboard(){let a=filteredResearches(),c=s=>a.filter(p=>p.status===s).length;[['statTotal',a.length],['statReview',c('Em análise')],['statPending',c('Com pendências')+c('Devolvida para ajustes')],['statAuthorized',c('Autorizada')],['statRunning',c('Em execução')],['statClosed',c('Encerrada')]].forEach(([i,v])=>{let e=document.getElementById(i);if(e)e.textContent=v});let mn=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];chart('chartMonths',mn,mn.map((_,i)=>a.filter(p=>p.date&&new Date(p.date+'T12:00:00').getMonth()===i).length));let sec=[...new Set(a.map(p=>p.sector||'Não informado'))].slice(0,6);chart('chartSectors',sec.length?sec:['Sem dados'],sec.map(s=>a.filter(p=>(p.sector||'Não informado')===s).length));chart('chartStatuses',['Recebida','Em análise','Pendências','Autorizada','Em execução','Encerrada'],[c('Recebida'),c('Em análise'),c('Com pendências')+c('Devolvida para ajustes'),c('Autorizada'),c('Em execução'),c('Encerrada')]);chart('chartDuration',a.slice(0,6).map(p=>p.protocol.slice(-3)),a.slice(0,6).map(p=>p.days||0));chart('chartPending',['Com pendências','Devolvida','Sem pendência'],[c('Com pendências'),c('Devolvida para ajustes'),Math.max(0,a.length-c('Com pendências')-c('Devolvida para ajustes'))]);chart('chartStages',['Autorizadas','Em execução','Encerradas'],[c('Autorizada'),c('Em execução'),c('Encerrada')]);let f=data(KEYS.follow);chart('chartReports',['Registros salvos','Sem registro'],[f.length,Math.max(0,a.length-f.length)]);let p=data(KEYS.production),t=['Artigo','Anais','Pôster','Apresent. oral','Acadêmico','Tecnologia','Outro'];chart('chartProductions',t,[...['Artigo','Anais de congresso','Pôster','Apresentação oral','Trabalho acadêmico','Produto de tecnologia','Outro'].map(x=>p.filter(y=>y.type===x).length)])}
 document.getElementById('rDate').value=today();document.getElementById('prodYear').value=new Date().getFullYear();document.getElementById('meetingDate').value=today();togglePublicMode();updateAccessButton();
 sb.auth.onAuthStateChange((event,session)=>{if(event==='TOKEN_REFRESHED'&&session?.user){currentAdmin=session.user;updateAccessButton()}else if(event==='SIGNED_OUT'){currentAdmin=null;cloudReady=false;updateAccessButton();Object.keys(cloudState).forEach(k=>delete cloudState[k]);document.getElementById('admin')?.classList.remove('active');document.querySelectorAll('.admin-content').forEach(x=>x.classList.remove('active'));}});
-(async()=>{const {data:{session}}=await sb.auth.getSession();if(session)await applyAdminSession(session);})();
+(async()=>{try{const {data:{session}}=await sb.auth.getSession();if(session)await applyAdminSession(session)}catch(e){console.warn('Não foi possível restaurar a sessão inicial:',e)}finally{window.__cepBootSessionReady=true;window.__cepTryReveal?.()}})();
 
 </script>
 
