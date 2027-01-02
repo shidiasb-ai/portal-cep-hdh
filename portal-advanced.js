@@ -62,9 +62,12 @@
      if(stale)stale.remove();
      return;
     }
-    if(document.querySelector('.topbar #accessButton')){if(document.querySelector('#cepNotificationWrap')?.nextElementSibling!==document.querySelector('#cepPublicReturn'))installNotificationBell();syncPublicReturnButton()}
+    // O sino é instalado apenas quando ainda não existe.
+    // Não comparar com o antigo ícone de retorno, que foi removido.
+    if(document.querySelector('.topbar #accessButton')&&!document.querySelector('#cepNotificationWrap'))installNotificationBell();
    });
-   observer.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
+   // Somente inserções/remoções de elementos; atributos e textos não exigem reinstalação.
+   observer.observe(document.body,{childList:true,subtree:true});
    window.__cepNotificationHeaderObserver=observer;
    if(currentAdmin?.id){installNotificationBell();syncPublicReturnButton()}
   };
