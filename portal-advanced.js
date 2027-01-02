@@ -48,6 +48,29 @@
  async function refreshNotificationBell(){if(!currentAdmin?.id)return;const badge=$('#cepNotifCount'),list=$('#cepNotifList');if(!badge)return;const [count,items]=await Promise.all([sb.from('cep_notifications').select('id',{count:'exact',head:true}).eq('user_id',currentAdmin.id).is('read_at',null),list?sb.from('cep_notifications').select('id,title,body,category,target_url,read_at,created_at').eq('user_id',currentAdmin.id).order('created_at',{ascending:false}).limit(12):Promise.resolve({data:null,error:null})]);if(count.error){console.warn(count.error);return}badge.textContent=count.count>99?'99+':String(count.count||'');badge.hidden=!(count.count>0);if(list&&!items.error)list.innerHTML=(items.data||[]).length?items.data.map(n=>'<article class="cep-notif-item '+(!n.read_at?'unread':'')+'"><strong>'+esc(n.title)+'</strong><p>'+esc(n.body)+'</p><div class="cep-notif-actions"><small>'+esc(notificationDate(n.created_at))+'</small>'+(n.read_at?'<small>Lida</small>':'<button type="button" data-notif-read="'+esc(n.id)+'">Marcar como lida</button>')+'</div>'+(href(n.target_url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(n.target_url)+'">Acessar referência</a>':'')+'</article>').join(''):'<div class="cep-notif-empty">Você não tem notificações.</div>'}
  function installNotificationBell(){if(!currentAdmin?.id)return;const access=$('#accessButton');if(!access?.closest('.topbar'))return;const host=access.parentElement;notificationStyle();let w=$('#cepNotificationWrap');if(!w){w=document.createElement('div');w.id='cepNotificationWrap';w.className='cep-notif-wrap';w.innerHTML='<button type="button" class="cep-notif-trigger" id="cepNotifToggle" aria-label="Abrir notificações" aria-expanded="false" title="Notificações">&#128276;<span id="cepNotifCount" class="cep-notif-count" hidden></span></button><section class="cep-notif-panel" id="cepNotifPanel" aria-label="Notificações"><header class="cep-notif-head"><strong>Notificações</strong><button type="button" id="cepNotifMarkAll">Marcar todas como lidas</button></header><div id="cepNotifList"><div class="cep-notif-empty">Carregando…</div></div></section>';}if(w.parentElement!==host||w.nextElementSibling!==access)access.insertAdjacentElement('beforebegin',w);if(!window.__cepNotificationHandlers){window.__cepNotificationHandlers=true;window.addEventListener('focus',refreshNotificationBell);document.addEventListener('click',async e=>{const t=e.target.closest?.('#cepNotifToggle');if(t){const p=$('#cepNotifPanel'),open=!p.classList.contains('open');p.classList.toggle('open',open);t.setAttribute('aria-expanded',String(open));if(open)await refreshNotificationBell();return}const m=e.target.closest?.('[data-notif-read]');if(m){m.disabled=true;const r=await sb.from('cep_notifications').update({read_at:new Date().toISOString()}).eq('id',m.dataset.notifRead).eq('user_id',currentAdmin.id);if(r.error){m.disabled=false;alert(r.error.message);return}await refreshNotificationBell();return}if(e.target.closest?.('#cepNotifMarkAll')){const r=await sb.from('cep_notifications').update({read_at:new Date().toISOString()}).eq('user_id',currentAdmin.id).is('read_at',null);if(r.error)alert(r.error.message);await refreshNotificationBell();return}if(!e.target.closest?.('#cepNotificationWrap'))$('#cepNotifPanel')?.classList.remove('open')})}if(window.__cepNotificationUser!==currentAdmin.id){window.__cepNotificationUser=currentAdmin.id;refreshNotificationBell()}}
 
+ function syncPublicReturnButton(){
+  const topbar=document.querySelector('.topbar');
+  const adminActive=document.getElementById('admin')?.classList.contains('active');
+  const existing=$('#cepPublicReturn');
+  if(!currentAdmin?.id||!adminActive){existing?.remove();return}
+  if(!topbar)return;
+  let button=existing;
+  if(!button){
+   button=document.createElement('button');
+   button.type='button';
+   button.id='cepPublicReturn';
+   button.className='cep-public-return';
+   button.setAttribute('aria-label','Ir para a área pública');
+   button.title='Ir para a área pública';
+   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.8l8.5 6.7v9.2a.8.8 0 0 1-.8.8h-5.1v-6h-5.2v6H4.3a.8.8 0 0 1-.8-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+   button.addEventListener('click',()=>{if(typeof window.showPublic==='function')window.showPublic('inicio')});
+  }
+  const bell=$('#cepNotificationWrap');
+  if(bell?.parentElement===topbar){if(button.previousElementSibling!==bell)bell.insertAdjacentElement('afterend',button)}
+  else {const access=$('#accessButton');if(access?.parentElement===topbar)access.insertAdjacentElement('beforebegin',button)}
+ }
+ const publicReturnStyle=()=>{if($('#cepPublicReturnStyles'))return;const s=document.createElement('style');s.id='cepPublicReturnStyles';s.textContent='.cep-public-return{width:34px;height:34px;flex:0 0 34px;display:inline-grid;place-items:center;margin:0 8px 0 2px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:9px;background:rgba(255,255,255,.09);color:#eef6fb;cursor:pointer;transition:background .18s,border-color .18s}.cep-public-return:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.55)}.cep-public-return svg{width:19px;height:19px;display:block}body:has(#admin.active) .topbar #accessButton{display:none!important}@media(max-width:520px){.cep-public-return{margin-right:4px;width:32px;height:32px;flex-basis:32px}}';document.head.appendChild(s)};
+ publicReturnStyle();
  // Mantém o sino no cabeçalho institucional superior, ao lado do botão de e-mail e saída.
  function observeAdminHeaderForNotifications(){
   if(window.__cepNotificationHeaderObserver)return;
@@ -59,11 +82,11 @@
      if(stale)stale.remove();
      return;
     }
-    if(document.querySelector('.topbar #accessButton')&&document.querySelector('#cepNotificationWrap')?.nextElementSibling!==document.querySelector('.topbar #accessButton'))installNotificationBell();
+    if(document.querySelector('.topbar #accessButton')){if(document.querySelector('#cepNotificationWrap')?.nextElementSibling!==document.querySelector('#cepPublicReturn'))installNotificationBell();syncPublicReturnButton()}
    });
    observer.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
    window.__cepNotificationHeaderObserver=observer;
-   if(currentAdmin?.id)installNotificationBell();
+   if(currentAdmin?.id){installNotificationBell();syncPublicReturnButton()}
   };
   if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
  }
