@@ -13,7 +13,7 @@
  function addShell(){
   const side=$('.sidebar'); if(side&&!$('#workspaceNav')){
    const group=document.createElement('div');group.id='workspaceNav';group.innerHTML='<div style="padding:18px 14px 6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#71869a">GESTÃO CIENTÍFICA</div>'+
-   [['workspaceProjects','▤ Cadastro de pesquisas'],['workspaceResearchCatalog','▤ Pesquisas cadastradas'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceProduction','▧ Produção científica'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
+   [['workspaceProjects','▤ Cadastro de pesquisas'],['workspaceLines','⌁ Linhas de pesquisa'],['workspaceProduction','▧ Produção científica'],['workspaceIdeas','✎ Banco de ideias'],['workspaceAdmin','⚙ Administração']].map(([id,t])=>'<button type="button" data-workspace="'+id+'" onclick="openWorkspace(\''+id+'\')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;background:transparent;color:#29445d;cursor:pointer;border-radius:9px;font-size:13px">'+t+'</button>').join('');
    side.appendChild(group);
   }
   const adminMain=$('.admin-main');if(adminMain&&!$('#workspacePages'))adminMain.insertAdjacentHTML('beforeend','<div id="workspacePages" class="admin-content" style="display:none"><div id="workspaceBody"></div></div>');
