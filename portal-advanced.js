@@ -147,6 +147,8 @@
   const collections=[projects,researchers,docs,reviews,updates,monthlyHistory,closures,meet,productions];
   const cards=labels.map((l,i)=>'<div class="card"><small>'+l+'</small><h2 data-dashboard-count="'+i+'" style="font-size:28px;margin:8px 0">'+collections[i].length+'</h2></div>').join('');
   const now=new Date(), monthValue=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  const latestMonthlyCompetence=monthlyHistory.map(x=>String(x.competence||'').slice(0,7)).filter(Boolean).sort().pop()||'';
+  const latestMonthlyRows=monthlyHistory.filter(x=>String(x.competence||'').slice(0,7)===latestMonthlyCompetence);
   $('#workspaceBody').insertAdjacentHTML('beforeend',
    '<section class="card" id="dashboardDateFilter" style="margin-bottom:16px"><div style="display:grid;grid-template-columns:repeat(2,minmax(180px,1fr)) auto auto;align-items:end;gap:12px"><label class="field" style="margin:0!important;margin-bottom:0!important;padding:0;min-width:0;display:flex;flex-direction:column;gap:7px;align-self:end">Data inicial<input id="dashboardDateStart" type="date" style="width:100%;box-sizing:border-box;min-height:43px"></label><label class="field" style="margin:0!important;margin-bottom:0!important;padding:0;min-width:0;display:flex;flex-direction:column;gap:7px;align-self:end">Data final<input id="dashboardDateEnd" type="date" style="width:100%;box-sizing:border-box;min-height:43px"></label><button type="button" class="btn btn-primary btn-small" id="dashboardDateApply" style="height:43px;min-height:43px;white-space:nowrap;margin:0;align-self:end">Aplicar período</button><button type="button" class="btn btn-outline btn-small" id="dashboardDateClear" style="height:43px;min-height:43px;white-space:nowrap;margin:0;align-self:end">Limpar filtro</button></div><p id="dashboardDateMessage" style="margin:9px 0 0;color:#718296;font-size:12px">Sem período selecionado: exibindo todos os registros disponíveis.</p></section>'+
    '<div class="grid grid-4" id="dashboardMetricCards">'+cards+'</div>'+
@@ -161,59 +163,8 @@
     '<div class="card"><h3>Acompanhamentos mensais registrados</h3><div class="chart" id="cepChartMonthly"></div></div>'+
     '<div class="card"><h3>Produção científica por tipo</h3><div class="chart" id="cepChartProduction"></div></div>'+
    '</section>'+
-   '<section class="card" id="monthlyTrackingPanel" style="margin-top:18px;border:1px solid #D6E3F0">'+
-    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">'+
-     '<div><span class="tag">ROTINA MENSAL</span><h3 style="font-size:19px;margin:9px 0 5px">Acompanhamento mensal das pesquisas</h3><p>Registre os contatos, os retornos dos pesquisadores e as mudanças de cada projeto. O histórico de cada competência será preservado.</p></div>'+
-     '<label class="field" style="min-width:175px;margin:0">Competência<input id="monthlyCompetence" type="month" value="'+monthValue+'" data-monthly-change="competence"></label>'+
-    '</div>'+
-    '<div style="display:flex;gap:9px;flex-wrap:wrap;margin:15px 0"><button class="btn btn-primary btn-small" id="monthlyPrepare" data-monthly-action="prepare">Preparar lista do mês</button><button class="btn btn-outline btn-small" data-monthly-action="refresh">Atualizar painel</button><span id="monthlyCycleState" class="tag">Competência ainda não preparada</span></div>'+
-    '<div id="monthlySummary" class="grid grid-4" style="margin:12px 0"></div>'+
-    '<div id="monthlyEntry" style="margin:12px 0"></div>'+
-    '<div id="monthlySearchPanel" style="margin:14px 0;padding:14px;border:1px solid #DCE6EF;border-radius:12px;background:#FAFCFE"><div style="font-weight:700;margin-bottom:8px">Busca de pesquisas</div><input id="monthlySearchInput" type="search" placeholder="Buscar por código, protocolo, título, pesquisador ou qualquer informação..." autocomplete="off" style="width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #C9D5E2;border-radius:8px"><div id="monthlySearchCount" style="font-size:12px;color:#718296;margin-top:7px" aria-live="polite">A busca considera todos os dados dos registros desta competência.</div></div>'+
-    '<div id="monthlyList"><div class="notice">Selecione a competência e prepare a lista para iniciar a coleta mensal.</div></div>'+
-    '<div id="monthlyCycleActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>'+
-    '<div id="monthlyMessage" class="message" aria-live="polite"></div>'+
-   '</section>'+
+   '<section class="card" id="monthlyTrackingSummary" style="margin-top:18px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0 0 5px">Acompanhamento mensal</h3><p style="margin:0;color:#718296">Resumo da competência mais recente. A atualização dos registros é feita exclusivamente em Gestão Científica.</p></div><button type="button" class="btn btn-primary btn-small" onclick="openWorkspace(\'workspaceMonthlyTracking\')">Abrir rotina mensal</button></div><div class="grid grid-4" style="margin-top:14px"><div><small>Competência</small><strong style="display:block">'+(latestMonthlyCompetence||'Sem registros')+'</strong></div><div><small>Registros</small><strong style="display:block">'+latestMonthlyRows.length+'</strong></div><div><small>Sem retorno</small><strong style="display:block">'+latestMonthlyRows.filter(x=>x.contact_status==='no_response').length+'</strong></div><div><small>Pendentes</small><strong style="display:block">'+latestMonthlyRows.filter(x=>x.contact_status==='pending').length+'</strong></div></div></section>'+
    '<div class="grid grid-2" style="margin-top:16px"><div class="card"><h3>Pesquisas com movimentação recente</h3><div id="dashboardRecentProjects">'+projects.slice(0,8).map(p=>'<p><b>'+esc(p.title)+'</b><br><small>'+esc(p.protocol||'Sem protocolo')+' · '+esc(p.execution_status||'Situação não informada')+' · ética: '+esc(p.ethics_status||'Não informada')+'</small></p>').join('')+'</div></div><div class="card"><h3>Documentos aguardando análise</h3><div id="dashboardPendingDocs">'+docs.filter(d=>['submitted','pending','under_review'].includes(d.status)).slice(0,8).map(d=>'<p>'+esc(d.title)+' · '+esc(d.document_type)+'</p>').join('')+'</div><h3 style="margin-top:18px">Próximas reuniões</h3><div id="dashboardUpcomingMeetings">'+meet.filter(m=>new Date(m.starts_at)>=new Date()).slice(0,5).map(m=>'<p>'+esc(m.title)+' · '+new Date(m.starts_at).toLocaleString('pt-BR')+'</p>').join('')+'</div></div></div>');
-     if(!window.__cepMonthlyHandlersBound){
-    window.__cepMonthlyHandlersBound=true;
-    document.addEventListener('click',async event=>{
-     const target=event.target instanceof Element?event.target:null;
-     if(!target)return;
-     const action=target.closest('[data-monthly-action]');
-     const record=target.closest('[data-monthly-record]');
-     if(!action&&!record)return;
-     event.preventDefault();
-     const message=$('#monthlyMessage');if(message)message.textContent='';
-     try{
-      if(record)window.openMonthlyEntry(record.dataset.monthlyRecord);
-      else if(action.dataset.monthlyAction==='prepare')await window.prepareMonthlyTracking();
-      else if(action.dataset.monthlyAction==='refresh')await window.loadMonthlyTracking();
-      else if(action.dataset.monthlyAction==='close')await window.closeMonthlyCycle();
-      else if(action.dataset.monthlyAction==='reopen')await window.reopenMonthlyCycle();
-     }catch(error){
-      console.error('Falha na rotina de acompanhamento mensal:',error);
-      if(message){message.textContent='Não foi possível concluir a ação: '+(error?.message||String(error));message.style.color='#b42318'}
-      else note('Não foi possível concluir a ação: '+(error?.message||String(error)),true);
-     }
-    },true);
-    document.addEventListener('change',async event=>{
-     const target=event.target instanceof Element?event.target:null;
-     if(target?.matches('[data-monthly-change="competence"]')){
-      try{await window.loadMonthlyTracking()}catch(error){const message=$('#monthlyMessage');if(message){message.textContent='Falha ao carregar a competência: '+(error?.message||String(error));message.style.color='#b42318'}}
-     }
-    },true);
-    document.addEventListener('input',event=>{
-     const target=event.target instanceof Element?event.target:null;
-     if(!target||target.id!=='monthlySearchInput')return;
-     const term=target.value.trim().toLocaleLowerCase('pt-BR');
-     const rows=[...document.querySelectorAll('#monthlyList tbody tr[data-monthly-search]')];
-     let shown=0;
-     rows.forEach(row=>{const match=!term||row.dataset.monthlySearch.toLocaleLowerCase('pt-BR').includes(term);row.hidden=!match;if(match)shown++});
-     const count=$('#monthlySearchCount');
-     if(count)count.textContent=term?(shown+' de '+rows.length+' pesquisa(s) encontrada(s).'):'A busca considera todos os dados dos registros desta competência.';
-    },true);
-   }
   const draw=(id,labels,values)=>{
    const el=$('#'+id);if(!el)return;
    if(!labels.length||!values.some(v=>v>0)){el.innerHTML='<div class="empty">Ainda não há dados suficientes para este indicador.</div>';return}
