@@ -603,7 +603,7 @@
     const t=await sb.from('cep_trainings').select('title,description,format,starts_at,registration_url').eq('published',true).order('starts_at',{ascending:true});
     if(t.error)throw t.error;
     const items=(t.data||[]).map(x=>({title:x.title,description:x.description,period:x.starts_at?new Date(x.starts_at).toLocaleString('pt-BR'):'Data a confirmar',url:x.registration_url,format:x.format}));
-    const html=cards(items,x=>'<article class="card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.format||'')+' · '+esc(x.period)+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Mais informações</a>':'')+(href(x.extra)?'<p><a class="card-link" target="_blank" rel="noopener" href="'+href(x.extra)+'">Materiais</a></p>':'')+'</article>','Não há eventos ou capacitações publicados no momento.');
+    const html=cards(items,x=>'<article class="card"><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p><p>'+esc(x.format||'')+' · '+esc(x.period)+'</p>'+(href(x.url)?'<a class="card-link" target="_blank" rel="noopener" href="'+href(x.url)+'">Mais informações</a>':'')+'</article>','Não há eventos ou capacitações publicados no momento.');
     const b=$(id==='agenda'?'#publicAgenda':'#publicEvents');if(b)b.innerHTML=html;
    }
    if(id==='linhas'){
