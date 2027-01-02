@@ -214,7 +214,7 @@
   if(id==='workspaceFollowup')return window.openAdvanced?.('advFollow');
   if(id==='workspaceMeetings')return window.openAdvanced?.('advMeetings');
   if(id==='workspaceProjects')return renderProjects();
-  if(id==='workspaceResearchCatalog')return renderResearchCatalog();
+  if(id==='workspaceResearchCatalog')return renderProjects();
   if(id==='workspaceLines')return renderLines();
   if(id==='workspaceAdmin')return renderAdmin();
   if(!defs[id])return;
@@ -222,7 +222,7 @@
  };
  const old=window.showAdmin;
  if(typeof old==='function')window.showAdmin=function(id,b){
-  const routes={researches:'workspaceResearchCatalog',researchForm:'workspaceProjects',researchers:'workspaceResearchers',lines:'workspaceLines',production:'workspaceProduction',meetings:'workspaceMeetings',analysis:'workspaceAnalysis',followup:'workspaceFollowup',team:'workspaceCommittee',monthlyTracking:'workspaceMonthlyTracking'};
+  const routes={researches:'workspaceProjects',researchForm:'workspaceProjects',researchers:'workspaceResearchers',lines:'workspaceLines',production:'workspaceProduction',meetings:'workspaceMeetings',analysis:'workspaceAnalysis',followup:'workspaceFollowup',team:'workspaceCommittee',monthlyTracking:'workspaceMonthlyTracking'};
   if(routes[id])return window.openWorkspace(routes[id]);
   $('#workspacePages')?.classList.remove('active');if($('#workspacePages'))$('#workspacePages').style.display='none';
   document.querySelectorAll('.sidebar [data-adv],.sidebar [data-workspace]').forEach(x=>x.classList.remove('active'));old(id,b)
