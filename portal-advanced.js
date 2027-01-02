@@ -54,7 +54,12 @@
   const start=()=>{
    if(!document.body)return;
    const observer=new MutationObserver(()=>{
-    if(currentAdmin?.id&&document.querySelector('.topbar #accessButton')&&document.querySelector('#cepNotificationWrap')?.nextElementSibling!==document.querySelector('.topbar #accessButton'))installNotificationBell();
+    if(!currentAdmin?.id){
+     const stale=document.querySelector('#cepNotificationWrap');
+     if(stale)stale.remove();
+     return;
+    }
+    if(document.querySelector('.topbar #accessButton')&&document.querySelector('#cepNotificationWrap')?.nextElementSibling!==document.querySelector('.topbar #accessButton'))installNotificationBell();
    });
    observer.observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
    window.__cepNotificationHeaderObserver=observer;
